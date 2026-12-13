@@ -275,17 +275,10 @@ carries the two measured ends through them. The only independent check available
 **What this does and does not add.** The correction has the same two-scale form the on-car learner fits,
 so a car that has learned reaches the same end state with or without it. What it adds is a table that is
 right *before* the learner has data, and for a car that never accumulates enough driving to learn
-(`READY_KM` 30, `READY_WH` 5000). The projection package's static EV6 profile carries the same
-correction - 1.09 and 0.87, from the same measurement - because that package has no learner to fit it
-per car (`kia-ev6-us-77kwh.json`, commit `9198f2e`).
-
-**`Calibration.VERSION` stays 2, and that is a loose end.** Bumping it to 3 changes how javac allocates
-a register in `read()`: at version 2 a single `const/4 v3, 0x2` serves both the version comparison and
-the `pll` array index, and at version 3 the comparison needs 3 while the index stays 2, so the compiler
-allocates a second register for the index. That is not a constant substitution, so the shipped delta
-cannot be spliced to match it - it needs a real `build.py ev aa` run. Until then, a car upgrading with
-a saved calibration file keeps scales learned against the old table, blending old-table and new-table
-windows until it re-learns.
+(`READY_KM` 30, `READY_WH` 5000). `Calibration.VERSION` is 3, so scales learned against the old table
+are not applied to this one. The projection package's static EV6 profile carries the same correction -
+1.09 and 0.87, from the same measurement - because that package has no learner to fit it per car
+(`kia-ev6-us-77kwh.json`, commit `9198f2e`).
 
 ## What these checks cannot say
 

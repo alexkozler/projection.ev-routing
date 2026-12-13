@@ -1971,7 +1971,7 @@ N Lepp/ev/AaModel; epp/ev/AaModel.smali 817
 
     const/4 v6, 0x6
 
-    const v10, 0x3f9ccccd
+    const v10, 0x3f9ccccd    # 1.225f
 
     invoke-virtual {v5, v6, v10}, Lepp/ev/AaModel$Out;->real(IF)Lepp/ev/AaModel$Out;
 
@@ -8279,7 +8279,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
 .field static final READY_WH:D = 5000.0
 
-.field static final VERSION:I = 0x2
+.field static final VERSION:I = 0x3
 
 .field static final WINDOW_KM:D = 5.0
 
@@ -8489,7 +8489,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     move-result v1
 
-    const/4 v3, 0x2
+    const/4 v3, 0x3
 
     if-ne v1, v3, :cond_bb
 
@@ -8541,7 +8541,9 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     move-result-wide v5
 
-    aput-wide v5, v4, v3
+    const/4 v8, 0x2
+
+    aput-wide v5, v4, v8
 
     const-string v5, "plh"
 
@@ -8549,9 +8551,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     move-result-wide v5
 
-    const/4 v8, 0x3
-
-    aput-wide v5, v4, v8
+    aput-wide v5, v4, v3
 
     const-string v5, "phh"
 
@@ -8640,11 +8640,11 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     iput-wide v1, p0, Lorg/egmp/carplay/ev/app/Calibration;->wh:D
 
-    aget-wide v1, v4, v3
+    aget-wide v1, v4, v8
 
     iput-wide v1, p0, Lorg/egmp/carplay/ev/app/Calibration;->pll:D
 
-    aget-wide v1, v4, v8
+    aget-wide v1, v4, v3
 
     iput-wide v1, p0, Lorg/egmp/carplay/ev/app/Calibration;->plh:D
 
@@ -8722,7 +8722,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     const-string v2, "version"
 
-    const/4 v3, 0x2
+    const/4 v3, 0x3
 
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 

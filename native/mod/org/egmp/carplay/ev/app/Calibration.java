@@ -17,7 +17,7 @@ final class Calibration {
     static final double WINDOW_KM=5,WINDOW_SOC=2.0,MIN_WH_KM=60,MAX_WH_KM=450;
     static final double LOW_KMH=45,HIGH_KMH=110;
     static final long GAP_NS=30000000000L;
-    static final int VERSION=2;
+    static final int VERSION=3;   // 3: the EV6 LR table changed, so scales learned against the old one don't apply
     private final File file;
     private final String table;
     private final double[] base;
