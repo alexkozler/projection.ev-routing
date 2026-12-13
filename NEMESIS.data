@@ -10,7 +10,7 @@ detailed-desc="EV Routing:
 - Charging stops on the route
 - Battery warmed for fast charging (Google Maps needs Turn-by-Turn)
 On once installed; EPP can turn it off. Reads the car's own data."
-changelog="Per-model consumption and DC charge curve, learned on the car; Android Auto keeps the battery level after a reboot"
+changelog="Per-model tables, learned charge curve, AA keeps the battery"
 os=any
 models=any
 depends=usb-handler@>=1.17.3,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
