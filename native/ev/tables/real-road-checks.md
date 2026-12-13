@@ -231,6 +231,33 @@ so the descent does not explain the gap.
 89.7 and 139.0 Wh/km. Elevation, wind and traffic move one leg by a fifth either way, which is more
 than the difference being looked for. The aggregates are the smallest window that holds still.
 
+## What the two levels imply for the table
+
+The two aggregates are levels rather than a curve, so they can be expressed as two scales on the table
+and applied with the weighting `Calibration` itself uses (`LOW_KMH` 45, `HIGH_KMH` 110, linear between):
+
+| | |
+|---|---|
+| low scale, 45 km/h and below | **1.09** - the eight local legs |
+| high scale, 110 km/h and above | **0.87** - the 28 Nov nine legs |
+
+Applied to `Tables.WH_PER_M` for `ev6-lr`, that gives the row below. It reproduces both anchors within
+2-4 %: 122.6-126.4 at 45-60 against the measured 128, and 167.0 interpolated at 104.6 against the
+measured 163.9. The 27 km/h and 120-140 km/h bands are the generated shape rather than measurement; the
+only independent check available there is the fitted *total* bands above less the 400 W auxiliary the
+profile declares, which agrees within 4 %.
+
+| km/h | 27 | 45 | 60 | 75 | 90 | 100 | 110 | 120 | 130 | 140 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fitted, Wh/km | 117.1 | 122.6 | 126.4 | 134.7 | 149.6 | 161.2 | 173.7 | 197.5 | 223.3 | 251.3 |
+| `ev6-lr` | 107.4 | 112.5 | 121.6 | 136.3 | 159.5 | 178.4 | 199.6 | 227.0 | 256.7 | 288.9 |
+
+That row is what the EV6 profile in the projection package carries (`kia-ev6-us-77kwh.json`, commit
+`9198f2e`), drivetrain-only as that contract requires. It is a *level* correction from one car, so it
+cannot separate a table error from this car's trim spread (~11 % across trims) - which is why the
+ev-routing package does not carry it: `Calibration` fits each car to the table instead, and a per-car
+row here would export one car's trim to every EV6.
+
 ## What these checks cannot say
 
 - **Which configuration the car is.** The generator's inputs carry a spread across trims, and the
