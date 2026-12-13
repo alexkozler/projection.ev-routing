@@ -6970,16 +6970,16 @@ N Lepp/ev/Profile$Tables; epp/ev/Profile$Tables.smali 489
 
     :array_1b0
     .array-data 8
-        0x3fbb7c99ae924f22L    # 0.10737
-        0x3fbccccccccccccdL    # 0.1125
-        0x3fbf212d77318fc5L    # 0.1216
-        0x3fc1729b280f12c2L    # 0.13631
-        0x3fc46bce8533b107L    # 0.15954
-        0x3fc6d6238da3c212L    # 0.17841
-        0x3fc98d79d0a67621L    # 0.19963
-        0x3fcd0e5604189375L    # 0.227
-        0x3fd06e6d9be4cd75L    # 0.25674
-        0x3fd27c84b5dcc63fL    # 0.28885
+        0x3fbe82949a5657fbL    # 0.11918
+        0x3fbff822bbecaab9L    # 0.12488
+        0x3fc06a2b1704ff43L    # 0.12824
+        0x3fc16f544bb1af3aL    # 0.13621
+        0x3fc3463497b7414aL    # 0.15058
+        0x3fc4b630a91537a0L    # 0.16181
+        0x3fc63b256ffc115eL    # 0.17368
+        0x3fc9475a31a4bdbaL    # 0.19749
+        0x3fcc970f7b9e0610L    # 0.22336
+        0x3fd0154c985f06f7L    # 0.2513
     .end array-data
 
     :array_1dc
@@ -9412,7 +9412,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
 .field static final READY_WH:D = 5000.0
 
-.field static final VERSION:I = 0x2
+.field static final VERSION:I = 0x3
 
 .field static final WINDOW_KM:D = 5.0
 
@@ -9622,7 +9622,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     move-result v1
 
-    const/4 v3, 0x2
+    const/4 v3, 0x3
 
     if-ne v1, v3, :cond_bb
 
@@ -9855,7 +9855,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     const-string v2, "version"
 
-    const/4 v3, 0x2
+    const/4 v3, 0x3
 
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
