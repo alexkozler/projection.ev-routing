@@ -9412,7 +9412,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
 .field static final READY_WH:D = 5000.0
 
-.field static final VERSION:I = 0x3
+.field static final VERSION:I = 0x2
 
 .field static final WINDOW_KM:D = 5.0
 
@@ -9622,7 +9622,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     move-result v1
 
-    const/4 v3, 0x3
+    const/4 v3, 0x2
 
     if-ne v1, v3, :cond_bb
 
@@ -9855,7 +9855,7 @@ N Lorg/egmp/carplay/ev/app/Calibration; org/egmp/carplay/ev/app/Calibration.smal
 
     const-string v2, "version"
 
-    const/4 v3, 0x3
+    const/4 v3, 0x2
 
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 

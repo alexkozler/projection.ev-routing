@@ -37,8 +37,7 @@ public final class Profile {
         cp.put("energy_w_per_h", steps);
         JSONObject vp = p.getJSONObject("consumption_contract").getJSONObject("vehicle_parameters");
         JSONArray values = new JSONArray();
-        double[] consumption = Tables.WH_PER_M[t];
-        for (int i = 0; i < Tables.SPEEDS_KMH.length; i++) values.put(Math.round(consumption[i] * 100000.0) / 100000.0);
+        for (int i = 0; i < Tables.SPEEDS_KMH.length; i++) values.put(Math.round(Tables.WH_PER_M[t][i] * 100000.0) / 100000.0);
         vp.put("vehicle_consumption_values_wh_per_m", values);
         vp.put("vehicle_altitude_gain_consumption_wh_per_m", Tables.ALTITUDE_GAIN[t]);
         vp.put("vehicle_altitude_loss_consumption_wh_per_m", Tables.ALTITUDE_LOSS[t]);
