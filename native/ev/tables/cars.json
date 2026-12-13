@@ -22,7 +22,12 @@
     {"id": "ev6-sr", "model": "EV6", "max_kwh": 65, "configs": [
       {"name": "EV6 SR RWD (MY2022-24)", "etw_lb": 4250, "a": 23.365, "b": 0.16194, "c": 0.021063, "epa_udds": 17.1, "epa_hwfet": 23.2}
     ]},
-    {"id": "ev6-lr", "model": "EV6", "max_kwh": 999, "configs": [
+    {"id": "ev6-lr", "model": "EV6", "max_kwh": 999,
+     "measured": {
+       "note": "One 2022 EV6 GT-Line AWD (US, 27,364 mi), from Kia Connect's per-trip Drivetrain column, which is the quantity these tables model and is net of regeneration. Nine legs at 104.6 km/h give 163.9 Wh/km against this table's 188.4, so the motorway end reads about 13 % high. A heavier configuration uses more, so trim cannot explain a table that reads low there - that is a shape error, and it is corrected here. The same car's eight local legs read 128 against 114.9, +11 %, which is the size of the configuration spread in this file, so that end is left alone: one car's offset from the fleet mean is that car's trim, and Calibration fits it per car. low_kmh and high_kmh are Calibration's LOW_KMH and HIGH_KMH, so the correction is exactly what the on-car learner can express - what it adds is a table that is right before the learner has data, and for a car that never accumulates enough driving to learn.",
+       "low_scale": 1.0, "high_scale": 0.87, "low_kmh": 45, "high_kmh": 110
+     },
+     "configs": [
       {"name": "EV6 LR RWD (MY2022-24)", "etw_lb": 4500, "a": 23.313, "b": 0.11939, "c": 0.022206, "epa_udds": 17.1, "epa_hwfet": 22.7},
       {"name": "EV6 LR AWD 19in (MY2022-24)", "etw_lb": 4750, "a": 23.992, "b": 0.2289, "c": 0.020912, "epa_udds": 19.7, "epa_hwfet": 24.2},
       {"name": "EV6 LR AWD, second config (MY2022)", "etw_lb": 4750, "a": 33.661, "b": 0.14685, "c": 0.022228, "epa_udds": 20.8, "epa_hwfet": 26.2},

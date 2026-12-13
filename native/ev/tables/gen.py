@@ -96,6 +96,19 @@ def mean_config(configs):
     return {k: sum(c[k] for c in configs) / len(configs) for k in keys}
 
 
+def measured_scale(car, kmh):
+    """a car's own measured correction to the table's shape, where one has been fitted (cars.json's "measured").
+
+    Two scales, low and high, ramped between the same speeds Calibration uses on the car, so the correction is
+    exactly what the on-car learner can express. It corrects the table's *shape*: the per-car level is what
+    Calibration fits, and one car's offset from the fleet mean is that car's trim rather than a table error."""
+    m = car.get("measured")
+    if not m:
+        return 1.0
+    h = max(0.0, min(1.0, (kmh - m["low_kmh"]) / (m["high_kmh"] - m["low_kmh"])))
+    return m["low_scale"] * (1 - h) + m["high_scale"] * h
+
+
 def table(car, udds, hwfet):
     u, uk = cycle(car, udds)
     h, hk = cycle(car, hwfet)
@@ -120,6 +133,7 @@ def main():
     for car in cars:
         mean = mean_config(car["configs"])
         values, _ = table(mean, udds, hwfet)
+        values = [v * measured_scale(car, k) for v, k in zip(values, SPEEDS_KMH)]
         kg = mean["etw_lb"] * 0.45359237
         rows.append((car, values, kg * G / 3600 * (1 + DRIVE_LOSS), kg * G / 3600 * REGEN))
         for c in car["configs"]:

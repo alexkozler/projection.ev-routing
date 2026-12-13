@@ -1,8 +1,11 @@
 # Real-road checks, one EV6
 
-Against `Tables.WH_PER_M` for `ev6-lr` (107.4, 112.5, 121.6, 136.3, 159.5, 178.4, 199.6, 227.0,
-256.7, 288.9 Wh/km at 27, 45, 60, 75, 90, 100, 110, 120, 130, 140 km/h), from one 2022 Kia EV6
-(US, GT-Line AWD, 77.4 kWh, firmware 260507), on its own driving.
+Against `Tables.WH_PER_M` for `ev6-lr` (107.4, 112.5, 118.0, 128.1, 145.2, 158.8, 173.7, 197.5,
+223.4, 251.3 Wh/km at 27, 45, 60, 75, 90, 100, 110, 120, 130, 140 km/h), from one 2022 Kia EV6
+(US, GT-Line AWD, 77.4 kWh, firmware 260507), on its own driving. The motorway end of that row carries
+a correction measured on this car; before it the row read 107.4, 112.5, 121.6, 136.3, 159.5, 178.4,
+199.6, 227.0, 256.7, 288.9. What the correction is, and why only half of the measurement is in it, is
+the subject of this document.
 
 The tables exclude climate and auxiliaries, so the closest column in Kia Connect's trip report -
 which splits a drive into Drivetrain, Climate, Accessories, Battery care and Regeneration - is
@@ -29,14 +32,16 @@ Drivetrain alone is still not quite the modelled quantity: the tables carry a 25
 
 Both are aggregates over many legs. Single trips are not usable for this - see below.
 
-| sample | average speed | Drivetrain measured | `ev6-lr` | gap |
-|---|---|---|---|---|
-| 28 Nov, nine legs, 1,687 km | 104.6 km/h driving | 163.9 Wh/km | 188.4 | **-13 %** |
-| 23-27 Nov and 9 Dec, eight legs | 43-55 km/h | 128 Wh/km | 112.5-121.6 | **+9 %** |
+| sample | average speed | Drivetrain measured | `ev6-lr` as generated | gap | after the correction |
+|---|---|---|---|---|---|
+| 28 Nov, nine legs, 1,687 km | 104.6 km/h driving | 163.9 Wh/km | 188.4 | **-13 %** | 165.6, **-1 %** |
+| 23-27 Nov and 9 Dec, eight legs | 43-55 km/h | 128 Wh/km | 114.9 | **+11 %** | 114.9, **+11 %** |
 
-The two point opposite ways: the table reads about **13 % high at motorway speed and 9 % low in
-town**. That is a shape difference rather than a scale error, and it is the same shape the fitted
-bands below show.
+The two point opposite ways, and only one of them is a table error. The motorway end read **13 % high**,
+which trim cannot explain - a heavier configuration uses more, not less - so the table now carries a
+measured correction for it. The town end reads **11 % low**, which is the size of the configuration
+spread in `cars.json`, so it is left alone: one car's offset from the fleet mean is that car's trim, and
+`Calibration` fits it per car. See "The correction now in the table" below.
 
 An earlier draft led with a two-leg pair - 12.43 mi of the same route in opposite directions, 114
 Wh/km against 115.5, -1 % - and gave the 28 Nov gap as -9 % at 101 km/h. Both were wrong: two legs
@@ -231,39 +236,44 @@ so the descent does not explain the gap.
 89.7 and 139.0 Wh/km. Elevation, wind and traffic move one leg by a fifth either way, which is more
 than the difference being looked for. The aggregates are the smallest window that holds still.
 
-## What the two levels imply for the table
+## The correction now in the table
 
-The two aggregates are levels rather than a curve, so they can be expressed as two scales on the table
-and applied with the weighting `Calibration` itself uses (`LOW_KMH` 45, `HIGH_KMH` 110, linear between):
+Both levels are expressible as two scales on the table, with the weighting `Calibration` itself uses
+(`LOW_KMH` 45, `HIGH_KMH` 110, linear between). Only the motorway one is applied:
 
 | | |
 |---|---|
-| low scale, 45 km/h and below | **1.09** - the eight local legs |
-| high scale, 110 km/h and above | **0.87** - the 28 Nov nine legs |
+| low scale, 45 km/h and below | **1.00** - deliberately not corrected: +11 % is the size of the configuration spread, so a table error cannot be told from this car's trim |
+| high scale, 110 km/h and above | **0.87** - the 28 Nov nine legs. Trim cannot produce a table that reads low, so this is a shape error |
 
-Applied to `Tables.WH_PER_M` for `ev6-lr`, that gives the row below. It reproduces both anchors within
-2-4 %: 122.6-126.4 at 45-60 against the measured 128, and 167.0 interpolated at 104.6 against the
-measured 163.9. The 27 km/h and 120-140 km/h bands are the generated shape rather than measurement; the
-only independent check available there is the fitted *total* bands above less the 400 W auxiliary the
-profile declares, which agrees within 4 %.
+`cars.json` carries them as `measured` on `ev6-lr`, and `gen.py` applies them as it writes the table. The
+result reproduces the motorway anchor within 1.1 % - 165.6 interpolated at 104.6 km/h against 163.9
+measured - and leaves the town anchor alone by design.
 
 | km/h | 27 | 45 | 60 | 75 | 90 | 100 | 110 | 120 | 130 | 140 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| fitted, Wh/km | 117.1 | 122.6 | 126.4 | 134.7 | 149.6 | 161.2 | 173.7 | 197.5 | 223.3 | 251.3 |
-| `ev6-lr` | 107.4 | 112.5 | 121.6 | 136.3 | 159.5 | 178.4 | 199.6 | 227.0 | 256.7 | 288.9 |
+| `ev6-lr` now | 107.4 | 112.5 | 118.0 | 128.1 | 145.2 | 158.8 | 173.7 | 197.5 | 223.4 | 251.3 |
+| before | 107.4 | 112.5 | 121.6 | 136.3 | 159.5 | 178.4 | 199.6 | 227.0 | 256.7 | 288.9 |
 
-That row is what the EV6 profile in the projection package carries (`kia-ev6-us-77kwh.json`, commit
-`9198f2e`), drivetrain-only as that contract requires. It is a *level* correction from one car, so it
-cannot separate a table error from this car's trim spread (~11 % across trims) - which is why the
-ev-routing package does not carry it: `Calibration` fits each car to the table instead, and a per-car
-row here would export one car's trim to every EV6.
+The 27 km/h and 120-140 km/h bands are still the generated shape rather than measurement. The only
+independent check available there is the fitted *total* bands above less the 400 W auxiliary the profile
+declares, which agrees within 4 %.
+
+**What this does and does not add.** The correction is exactly the form the on-car learner fits, so a car
+that has learned reaches the same end state with or without it. What it adds is a table that is right
+*before* the learner has data, and for a car that never accumulates enough driving to learn (`READY_KM`
+30, `READY_WH` 5000). The projection package's static EV6 profile carries the same correction **with**
+the level - 1.09 and 0.87 - because that package has no learner to fit it per car (`kia-ev6-us-77kwh.json`,
+commit `9198f2e`).
 
 ## What these checks cannot say
 
 - **Which configuration the car is.** The generator's inputs carry a spread across trims, and the
   README says the lightest configuration sits about 11 % under the mean. A single GT-Line AWD
-  differs from the mean by roughly that - the same size as the 9-13 % gaps above - so those gaps
-  cannot separate a table error from the car simply being a heavier configuration.
+  differs from the mean by roughly that - the same size as the +11 % town gap above - so that gap
+  cannot separate a table error from the car simply being a heavier configuration. The motorway gap is
+  not exposed to this: trim pushes consumption up, not down, so a table reading high there is a table
+  error.
 - **Battery temperature.** Not recorded for any of these drives, and it moves both DC power and
   rolling resistance.
 - **Wind, tyres and trim.** None measured. The 28 Nov gap was attributed to a net descent, but the
