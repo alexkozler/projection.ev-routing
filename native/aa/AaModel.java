@@ -13,7 +13,7 @@ import org.json.JSONObject;
  *
  * Energy, charge power and climate power go over as they are. Consumption can't: Apple takes ten Wh/m values, Google a road
  * load F = A + C v². RoadModel gives its shape; its size is set so that steady driving at 110 km/h costs whPerM
- * (VehicleSource.roadWhPerM: the mean of the ten, with the scale learned on faster roads).
+ * (VehicleSource.roadWhPerM: the model's table at 110 km/h, with the scale learned for fast driving).
  */
 final class AaModel {
     static final int[] CHARGERS_W = {350000, 250000, 200000, 150000, 100000, 50000, 11000, 7000};

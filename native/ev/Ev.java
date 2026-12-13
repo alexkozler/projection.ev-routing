@@ -3,10 +3,6 @@ package epp.ev;
 import android.content.Context;
 import android.os.Parcel;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.FileReader;
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -83,55 +79,18 @@ public final class Ev {
      * The car to start with, null to keep asking: always electric (this is an EV package, and the car's HSCAN engine type
      * comes late: 0 with the ignition off on a 2022 EV6 USA, 2026-12-09, and 0 with it on, not yet ready to drive, on a
      * 2023 Ioniq 6 USA, 2026-12-10), with the battery's capacity from the BMS, or, until the BMS gives it, the one it
-     * gave last (SAVED). Starting at once lets the iPhone's identification, ~25 s after a boot, carry the EV routing.
+     * gave last (Car.SAVED). Starting at once lets the iPhone's identification, ~25 s after a boot, carry the EV routing.
      */
     static Car startable(Mod m, Car car) {
         int raw = car.capacityRaw;
-        if (car.capacityWh > 0) save(m, raw);
+        if (car.capacityWh > 0) Car.save(m, raw, car.engine);
         else {
-            raw = saved();
+            raw = Car.saved();
             if (raw < 0) return null;
-            if (m != null) m.log("CarPlayEV no battery capacity from the BMS yet; using the one it gave last (" + SAVED + ")");
+            if (m != null) m.log("CarPlayEV no battery capacity from the BMS yet; using the one it gave last (" + Car.SAVED + ")");
         }
         if (m != null && car.engine != Car.ELECTRIC) m.log("CarPlayEV the car says engine type " + car.engine + "; taken as electric");
         return new Car(Car.ELECTRIC, car.name, raw, car.market);
-    }
-
-    /** state/ev-car: BMS_EvEnergyCapa as the BMS last gave it */
-    static File SAVED = new File(Mod.ROOT, "state/ev-car");
-
-    /** the saved BMS_EvEnergyCapa, -1 if none or not a capacity */
-    static int saved() {
-        try {
-            BufferedReader r = new BufferedReader(new FileReader(SAVED));
-            try {
-                int raw = Integer.parseInt(r.readLine().trim());
-                return Car.wh(raw) > 0 ? raw : -1;
-            } finally {
-                r.close();
-            }
-        } catch (Exception e) {
-            return -1;   // none saved yet
-        }
-    }
-
-    /** keeps the BMS's capacity for the next start, when it changed */
-    static void save(Mod m, int raw) {
-        if (saved() == raw) return;
-        File dir = SAVED.getParentFile(), tmp = new File(dir, ".ev-car.tmp");
-        if (!dir.isDirectory()) return;
-        try {
-            FileOutputStream o = new FileOutputStream(tmp);
-            try {
-                o.write((raw + "\n").getBytes("UTF-8"));
-                o.getFD().sync();
-            } finally {
-                o.close();
-            }
-            if (!tmp.renameTo(SAVED)) tmp.delete();
-        } catch (Exception e) {
-            if (m != null) m.error("save the battery capacity", e);
-        }
     }
 
     private static volatile Thread waiter;

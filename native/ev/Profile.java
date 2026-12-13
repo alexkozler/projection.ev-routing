@@ -3,14 +3,15 @@ package epp.ev;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** The released mod's profile.json, as text; forCar makes it this car's. */
-final class Profile {
+/** The released mod's profile.json, as text; forCar makes it this car's. Public for Tables. */
+public final class Profile {
     private Profile() {}
 
     /**
-     * The profile with this car's name and battery: the charging curve's energy axis is scaled to the car's capacity (no
-     * car signal gives the curve itself), and a plug-in hybrid's is capped at AC charging, with no DC. null if the car
-     * doesn't plug in or didn't give its battery's capacity.
+     * The profile with this car's name and battery: the consumption table for its model and battery size (Tables, from
+     * EPA road load), the battery's energy at each 5 % of charge, and the charging curve's energy axis scaled to the
+     * car's capacity (no car signal gives the curve itself); a plug-in hybrid's is capped at AC charging, with no DC.
+     * null if the car doesn't plug in or didn't give its battery's capacity.
      */
     static String forCar(Car car) throws Exception {
         if (!car.plugs() || car.capacityWh < 1000 || car.capacityWh > 200000) return null;
@@ -20,13 +21,26 @@ final class Profile {
         v.put("default_display_name", name);
         v.put("display_name", name);
         p.put("vehicle", v);
-        p.put("profile_id", "car");
+        int t = Tables.pick(car.name, car.capacityWh);
+        // a name HSCAN spells its own way (another script, say): the head unit's build code names the model instead, so
+        // the table, and what was learned against it, stays the same from boot to boot
+        if (t == Tables.IDS.length - 1) t = Tables.pick(Car.model(Car.field(0)), car.capacityWh);
+        p.put("profile_id", Tables.IDS[t]);
         JSONObject battery = p.getJSONObject("battery");
         double k = car.capacityWh / (double) battery.getInt("maximum_energy_wh");
         battery.put("maximum_energy_wh", car.capacityWh);
         JSONObject cp = p.getJSONObject("charging_contract").getJSONObject("vehicle_parameters");
         scale(cp.getJSONArray("vehicle_energy_axis_wh"), k, car.capacityWh);
-        scale(cp.getJSONArray("energy_w_per_h"), k, -1);
+        // the energy at 0, 5 ... 100 % displayed charge: the display taken as linear in energy
+        JSONArray steps = new JSONArray();
+        for (int i = 0; i <= 20; i++) steps.put((int) Math.round(car.capacityWh * i / 20.0));
+        cp.put("energy_w_per_h", steps);
+        JSONObject vp = p.getJSONObject("consumption_contract").getJSONObject("vehicle_parameters");
+        JSONArray values = new JSONArray();
+        for (int i = 0; i < Tables.SPEEDS_KMH.length; i++) values.put(Math.round(Tables.WH_PER_M[t][i] * 100000.0) / 100000.0);
+        vp.put("vehicle_consumption_values_wh_per_m", values);
+        vp.put("vehicle_altitude_gain_consumption_wh_per_m", Tables.ALTITUDE_GAIN[t]);
+        vp.put("vehicle_altitude_loss_consumption_wh_per_m", Tables.ALTITUDE_LOSS[t]);
         // the market's ports (CarPlay's ConnectorType), DC first
         JSONArray connectors = p.getJSONArray("connectors");
         String[] ports = car.carplayConnectors();
@@ -47,9 +61,11 @@ final class Profile {
         if (last >= 0) a.put(a.length() - 1, last);
     }
 
+    /** the profile forCar starts from: its consumption and charge steps are replaced for the car; the charging curve is
+     *  the original project's, scaled to the car's battery */
     static final String JSON = "{\n"
             + "  \"schema_version\": 1,\n"
-            + "  \"profile_id\": \"hyundai.ioniq6.us.77kwh.awd20\",\n"
+            + "  \"profile_id\": \"egmp\",\n"
             + "  \"profile_version\": 1,\n"
             + "  \"vehicle\": {\n"
             + "    \"manufacturer\": \"Hyundai\",\n"
@@ -103,26 +119,26 @@ final class Profile {
             + "      ],\n"
             + "      \"energy_w_per_h\": [\n"
             + "        0,\n"
-            + "        3500,\n"
-            + "        7050,\n"
-            + "        10800,\n"
-            + "        14450,\n"
-            + "        17900,\n"
-            + "        21600,\n"
-            + "        25200,\n"
-            + "        28850,\n"
-            + "        32550,\n"
-            + "        36200,\n"
-            + "        39750,\n"
-            + "        43400,\n"
-            + "        47250,\n"
-            + "        50700,\n"
-            + "        54650,\n"
-            + "        58250,\n"
-            + "        62100,\n"
-            + "        65750,\n"
-            + "        69550,\n"
-            + "        73650\n"
+            + "        3700,\n"
+            + "        7400,\n"
+            + "        11100,\n"
+            + "        14800,\n"
+            + "        18500,\n"
+            + "        22200,\n"
+            + "        25900,\n"
+            + "        29600,\n"
+            + "        33300,\n"
+            + "        37000,\n"
+            + "        40700,\n"
+            + "        44400,\n"
+            + "        48100,\n"
+            + "        51800,\n"
+            + "        55500,\n"
+            + "        59200,\n"
+            + "        62900,\n"
+            + "        66600,\n"
+            + "        70300,\n"
+            + "        74000\n"
             + "      ],\n"
             + "      \"efficiency_factor\": 0.95\n"
             + "    }\n"
@@ -132,20 +148,71 @@ final class Profile {
             + "    \"vehicle_parameters\": {\n"
             + "      \"vehicle_auxiliary_power_w\": 400.0,\n"
             + "      \"vehicle_consumption_values_wh_per_m\": [\n"
-            + "        0.1961,\n"
-            + "        0.1586,\n"
-            + "        0.16808,\n"
-            + "        0.18609,\n"
-            + "        0.14973,\n"
-            + "        0.14973,\n"
-            + "        0.1593,\n"
-            + "        0.17852,\n"
-            + "        0.19714,\n"
-            + "        0.22481\n"
+            + "        0.10582,\n"
+            + "        0.1106,\n"
+            + "        0.1192,\n"
+            + "        0.13317,\n"
+            + "        0.15538,\n"
+            + "        0.17344,\n"
+            + "        0.19372,\n"
+            + "        0.21996,\n"
+            + "        0.24844,\n"
+            + "        0.27919\n"
             + "      ],\n"
-            + "      \"vehicle_altitude_gain_consumption_wh_per_m\": 6.29,\n"
-            + "      \"vehicle_altitude_loss_consumption_wh_per_m\": 4.24\n"
+            + "      \"vehicle_altitude_gain_consumption_wh_per_m\": 6.37,\n"
+            + "      \"vehicle_altitude_loss_consumption_wh_per_m\": 5.12\n"
             + "    }\n"
             + "  }\n"
             + "}\n";
+
+    // tables: written by native/ev/tables/gen.py, don't edit by hand
+    /** Written by native/ev/tables/gen.py from tables/cars.json (EPA road load) and EPA's UDDS and HWFET cycles: don't edit.
+     *  Fitted to EPA's results (times 0.90 charging efficiency): drivetrain loss 0.095, braking energy back 0.88. */
+    public static final class Tables {
+        private Tables() {}
+
+        /** Apple's speed points, km/h (the first is 25-30) */
+        public static final double[] SPEEDS_KMH = {27, 45, 60, 75, 90, 100, 110, 120, 130, 140};
+        /** the tables' ids: model, then sr or lr; the last is the fallback */
+        public static final String[] IDS = {"ioniq5-sr", "ioniq5-lr", "ioniq6-sr", "ioniq6-lr", "ev6-sr", "ev6-lr", "egmp"};
+        /** HSCAN's model name, spaces and dashes dropped and upper case, as each table names it */
+        public static final String[] MODELS = {"IONIQ5", "IONIQ5", "IONIQ6", "IONIQ6", "EV6", "EV6", ""};
+        /** the largest battery, kWh, each table is for */
+        public static final int[] MAX_KWH = {65, 999, 65, 999, 65, 999, 999};
+        /** battery Wh per metre at SPEEDS_KMH, climate not included */
+        public static final double[][] WH_PER_M = {
+                {0.09965, 0.10744, 0.11748, 0.13197, 0.15438, 0.17214, 0.19173, 0.21659, 0.24328, 0.27181},
+                {0.10926, 0.11554, 0.12568, 0.14159, 0.16639, 0.18644, 0.20891, 0.23773, 0.26900, 0.30272},
+                {0.08794, 0.09037, 0.09589, 0.10542, 0.12142, 0.13450, 0.14920, 0.16854, 0.18950, 0.21206},
+                {0.10083, 0.10376, 0.11033, 0.12161, 0.14021, 0.15545, 0.17263, 0.19514, 0.21959, 0.24599},
+                {0.09588, 0.10089, 0.10999, 0.12463, 0.14747, 0.16602, 0.18687, 0.21365, 0.24276, 0.27421},
+                {0.11918, 0.12488, 0.12824, 0.13621, 0.15058, 0.16181, 0.17368, 0.19749, 0.22336, 0.25130},
+                {0.10582, 0.11060, 0.11920, 0.13317, 0.15538, 0.17344, 0.19372, 0.21996, 0.24844, 0.27919}};
+        /** battery Wh per metre climbed, and given back per metre descended */
+        public static final double[] ALTITUDE_GAIN = {5.75, 6.43, 5.75, 6.26, 5.75, 6.43, 6.37};
+        public static final double[] ALTITUDE_LOSS = {4.62, 5.17, 4.62, 5.03, 4.62, 5.17, 5.12};
+
+        /** the table for this car: by model name, then battery size; the fallback when the model isn't one of these */
+        public static int pick(String name, int capacityWh) {
+            String n = name == null ? "" : name.toUpperCase(java.util.Locale.US).replace(" ", "").replace("-", "").replace("_", "");
+            for (int i = 0; i < IDS.length - 1; i++) {
+                if (n.indexOf(MODELS[i]) >= 0 && capacityWh <= MAX_KWH[i] * 1000) return i;
+            }
+            return IDS.length - 1;
+        }
+
+        /** Wh per metre at a speed from a table: linear between the points, held beyond them */
+        public static double at(double[] t, double kmh) {
+            if (kmh <= SPEEDS_KMH[0]) return t[0];
+            for (int i = 1; i < SPEEDS_KMH.length; i++) {
+                if (kmh <= SPEEDS_KMH[i]) {
+                    double f = (kmh - SPEEDS_KMH[i - 1]) / (SPEEDS_KMH[i] - SPEEDS_KMH[i - 1]);
+                    return t[i - 1] + (t[i] - t[i - 1]) * f;
+                }
+            }
+            return t[t.length - 1];
+        }
+    }
+    // end of tables
+
 }

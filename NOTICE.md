@@ -10,7 +10,10 @@
   from HMG-API's `Commands.conditioning` ([HMG-API](https://github.com/Open-HMG/HMG-API)). `Precondition` is
   AGPL-3.0 (`LICENSE.AGPL`); it is combined with the GPL-3.0 code under GPLv3 §13 and AGPLv3 §13, so AGPL §13 applies
   to the combination.
-- [augard/evmaps](https://github.com/augard/evmaps): charging and consumption parameter dictionaries and reference material.
+- [augard/evmaps](https://github.com/augard/evmaps): the charging and consumption parameter dictionaries' layout and the
+  charging curve's shape (scaled to the car's battery), as in E-GMP CarPlay EV Routing 0.4.3. Since 1.3.0 the consumption
+  values, the altitude terms and the charge steps are the package's own (`native/ev/tables`, from EPA's public data), and
+  the charging curve is replaced band by band by what the car's own DC sessions show (`ChargeCurve`).
 - [egmp-aa-ev-feat](https://github.com/willemcvu/egmp-aa-ev-feat): vehicle-data research reference.
 - OpenJDK, Clang/LLD, R8/D8, Android API classes, JSON-java and pyelftools: external build and test tools, not bundled.
 

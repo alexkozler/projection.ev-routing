@@ -23,8 +23,12 @@ public final class VehicleSource {
     private Object adapter,binder;
     private Integer lastAuxiliary;
     private final Calibration calibration;
-    public final double appliedScale;
-    /** for Android Auto: battery Wh/m at RoadModel.REF_MPS, the profile's mean with the scale learned on faster roads */
+    private final ChargeCurve chargeCurve;
+    /** bands of the DC charging curve learned so far (ChargeCurve), of 20 */
+    public final int learnedChargeBands;
+    /** the learned scales for slow and fast driving (Calibration), 1 until learned; applied to the table */
+    public final double lowScale,highScale;
+    /** for Android Auto: battery Wh/m at RoadModel.REF_MPS (110 km/h), from the table with the fast-driving scale */
     public final double roadWhPerM,roadScale;
     private long auxiliaryHeldNs;
     public VehicleSource(Object service,String source) throws Exception {
@@ -46,11 +50,27 @@ public final class VehicleSource {
         if(ch.getInt("model_id")!=12582922 || co.getInt("model_id")!=12582921)throw new IllegalArgumentException("contract roles");
         JSONObject cp=ch.getJSONObject("vehicle_parameters"),vp=co.getJSONObject("vehicle_parameters");
         if(cp.getJSONArray("vehicle_energy_axis_wh").length()!=11 || cp.getJSONArray("vehicle_charge_axis_w").length()!=11 || cp.getJSONArray("energy_w_per_h").length()!=21 || vp.getJSONArray("vehicle_consumption_values_wh_per_m").length()!=10)throw new IllegalArgumentException("contract shape");
-        JSONArray values=vp.getJSONArray("vehicle_consumption_values_wh_per_m");double sum=0;
-        for(int i=0;i<values.length();i++)sum+=values.getDouble(i);
-        calibration=Calibration.load(calibrationFile(service),sum/values.length()*1000.0,maxWh);
-        appliedScale=calibration.scale();roadScale=calibration.roadScale();roadWhPerM=sum/values.length()*roadScale;
-        if(appliedScale!=1.0)for(int i=0;i<values.length();i++)values.put(i,Math.round(values.getDouble(i)*appliedScale*100000.0)/100000.0);
+        JSONArray values=vp.getJSONArray("vehicle_consumption_values_wh_per_m");double[] base=new double[values.length()];
+        for(int i=0;i<base.length;i++){base[i]=values.getDouble(i);if(Double.isNaN(base[i]) || base[i]<=0 || base[i]>1)throw new IllegalArgumentException("consumption value");}
+        calibration=Calibration.load(calibrationFile(service),p.optString("profile_id",""),base,maxWh);
+        double[] scales=calibration.scales();lowScale=scales[0];highScale=scales[1];
+        roadScale=Calibration.at(scales,RoadModel.REF_MPS*3.6);roadWhPerM=epp.ev.Profile.Tables.at(base,RoadModel.REF_MPS*3.6)*roadScale;
+        for(int i=0;i<base.length;i++)values.put(i,Math.round(base[i]*Calibration.at(scales,epp.ev.Profile.Tables.SPEEDS_KMH[i])*100000.0)/100000.0);
+        // the charging curve: once DC sessions have confirmed some of it (ChargeCurve), at even steps of charge with the
+        // profile's curve where they haven't; until then the profile's as it is
+        chargeCurve=ChargeCurve.load(chargeFile(service),maxWh,acW,dcW);learnedChargeBands=chargeCurve.learnedBands();
+        JSONArray ea=cp.getJSONArray("vehicle_energy_axis_wh"),pa=cp.getJSONArray("vehicle_charge_axis_w");
+        double[] ex=new double[11],py=new double[11];
+        for(int i=0;i<11;i++){ex[i]=ea.getDouble(i);py[i]=pa.getDouble(i);if(Double.isNaN(ex[i]) || Double.isNaN(py[i]) || py[i]<=0 || (i>0 && ex[i]<ex[i-1]))throw new IllegalArgumentException("charging curve");}
+        // the profile's curve tells a station holding the car back only for the cars it is for: the long-range IONIQ 5,
+        // IONIQ 6 and EV6 (a standard-range battery charges slower, the fallback is another make's car)
+        if(p.optString("profile_id","").endsWith("-lr")){chargeCurve.profileE=ex;chargeCurve.profileW=py;}
+        double[][] c=chargeCurve.curve(ex,py);
+        if(c!=null){
+            JSONArray ne=new JSONArray(),np=new JSONArray();
+            for(int i=0;i<11;i++){ne.put((int)Math.round(c[0][i]));np.put((int)Math.round(c[1][i]));}
+            cp.put("vehicle_energy_axis_wh",ne);cp.put("vehicle_charge_axis_w",np);
+        }
         charging=ch.toString();consumption=co.toString();
         bounded(charging);bounded(consumption);
         double aux=co.getJSONObject("vehicle_parameters").getDouble("vehicle_auxiliary_power_w");
@@ -65,6 +85,28 @@ public final class VehicleSource {
     static File calibrationFile(Object service){
         File dir=new File("/data/nemesis/epp/state");
         return dir.isDirectory()?new File(dir,"ev-calibration.json"):null;
+    }
+    /** the DC charging curve learned, beside the calibration */
+    static File chargeFile(Object service){
+        File dir=new File("/data/nemesis/epp/state");
+        return dir.isDirectory()?new File(dir,"ev-charging.json"):null;
+    }
+    /** the file's new contents, all or nothing: a temporary file of this process's own (both phones' processes write
+     *  the same files), synced, then renamed over it */
+    static void writeAtomically(File file,String text) throws IOException {
+        File tmp=new File(file.getPath()+"."+pid()+".tmp");
+        FileOutputStream out=new FileOutputStream(tmp);
+        try{out.write(text.getBytes("UTF-8"));out.getFD().sync();}finally{out.close();}
+        if(!tmp.renameTo(file)){tmp.delete();throw new IOException("rename");}
+    }
+    private static String pid(){
+        try{return String.valueOf(Class.forName("android.os.Process").getMethod("myPid").invoke(null));}
+        catch(Throwable off){return String.valueOf(System.identityHashCode(VehicleSource.class));}
+    }
+    /** ns since boot, sleep included (a charging session can outlast the head unit's sleep); System.nanoTime off the car */
+    static long elapsedNs(){
+        try{return ((Long)Class.forName("android.os.SystemClock").getMethod("elapsedRealtimeNanos").invoke(null)).longValue();}
+        catch(Throwable off){return System.nanoTime();}
     }
     public static String readFile(String path) throws Exception {
         InputStream in=new FileInputStream(path);
@@ -121,7 +163,9 @@ public final class VehicleSource {
         } catch(Exception failure){binder=null;}
         if(!fresh(sampledNs,System.nanoTime())){soc=null;range=null;}
         double auxW=live>=0?live:lastAuxiliary!=null?lastAuxiliary.intValue():new JSONObject(consumption).getJSONObject("vehicle_parameters").getDouble("vehicle_auxiliary_power_w");
-        String note=calibration.observe(System.nanoTime(),soc,odo,auxW);
+        long now=System.nanoTime();
+        String note=calibration.observe(now,soc,odo,auxW),charged=chargeCurve.observe(elapsedNs(),System.currentTimeMillis(),soc,odo);
+        if(charged!=null)note=note==null?charged:note+"; "+charged;
         Snapshot s=encode(minWh,maxWh,charging,consumption,soc,range,lastAuxiliary,liveAux);s.note=note;return s;
     }
     /** Contract changes make Apple Maps re-plan the route, so live auxiliary power is rounded to 100 W

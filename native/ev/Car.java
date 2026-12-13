@@ -2,6 +2,11 @@ package epp.ev;
 
 import android.content.Context;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FileReader;
+
 /**
  * What this car and its head unit say about the car, instead of a fixed profile: the engine type and model name (HSCAN,
  * TM_HSCANAdapter), the EV battery's energy capacity (the BMS's BMS_EvEnergyCapa through the HEV service) and the
@@ -116,13 +121,122 @@ public final class Car {
 
     private static volatile Car last;
 
-    /** the car, read once it answers its engine type; until then each call asks again */
+    /**
+     * the car, kept once it answers its engine type and, if it plugs in, its battery's capacity; until then each call asks
+     * again (the engine type can come before the BMS's capacity, and a car kept without it got no energy model until the
+     * next reboot)
+     */
     public static Car get(Object context) {
         Car c = last;
         if (c != null) return c;
         c = read(context);
-        if (c.known()) last = c;
+        if (c.known() && (!c.plugs() || c.capacityWh > 0)) last = c;
         return c;
+    }
+
+    /**
+     * The car as EV routing takes it, for Android Auto as Ev.startable does for CarPlay: the BMS's capacity, saved for the
+     * next start, or until the BMS gives it, the one it gave last (SAVED); the engine type the car gives, or until it does,
+     * the one saved with that capacity, or electric if the head unit's build code names an EV (a plug-in hybrid's names
+     * none; Android Auto takes the fuel types and ports from it too, so a plug-in hybrid isn't guessed electric). A car
+     * that says it doesn't plug in, or with no engine type to take, stays as it is.
+     */
+    static Car withSaved(Mod m, Car c) {
+        if (c.known() && !c.plugs()) return c;
+        int raw = c.capacityRaw;
+        if (c.capacityWh > 0) {
+            save(m, raw, c.engine);
+            if (c.known()) return c;
+        } else {
+            raw = saved();
+            if (raw < 0) return c;
+        }
+        int e = c.known() ? c.engine : savedEngine();
+        if (e == UNKNOWN && evUnit()) e = ELECTRIC;
+        return e == UNKNOWN ? c : new Car(e, c.name, raw, c.market);
+    }
+
+    /** the head unit's build code (ro.build.product, product2, product3) names an EV; tests set unitCode */
+    static String unitCode;
+
+    static boolean evUnit() {
+        if (unitCode != null) return model(unitCode).length() > 0;
+        return model(field(0)).length() > 0 || model(field("ro.build.product2", 0)).length() > 0
+                || model(field("ro.build.product3", 0)).length() > 0;
+    }
+
+    /** state/ev-car: BMS_EvEnergyCapa as the BMS last gave it, then the engine type the car gave with it (if it did) */
+    static File SAVED = new File(Mod.ROOT, "state/ev-car");
+
+    /** the saved BMS_EvEnergyCapa, -1 if none or not a capacity */
+    static int saved() {
+        String[] s = savedLines();
+        try {
+            int raw = Integer.parseInt(s[0].trim());
+            return wh(raw) > 0 ? raw : -1;
+        } catch (Exception e) {
+            return -1;   // none saved yet
+        }
+    }
+
+    /** the engine type saved with the capacity, UNKNOWN if none (1.2.1 saved only the capacity) */
+    static int savedEngine() {
+        String[] s = savedLines();
+        try {
+            int e = Integer.parseInt(s[1].trim());
+            return e == ELECTRIC || e == PHEV ? e : UNKNOWN;
+        } catch (Exception e) {
+            return UNKNOWN;
+        }
+    }
+
+    private static String[] savedLines() {
+        String[] s = {null, null};
+        try {
+            BufferedReader r = new BufferedReader(new FileReader(SAVED));
+            try {
+                s[0] = r.readLine();
+                s[1] = r.readLine();
+            } finally {
+                r.close();
+            }
+        } catch (Exception e) {
+            // none saved yet
+        }
+        return s;
+    }
+
+    /**
+     * keeps the BMS's capacity, and the engine type if the car gave one that plugs in (else the one saved stays), for the
+     * next start, when they changed. CarPlay and Android Auto run in two processes: each writes its own temporary file.
+     */
+    static void save(Mod m, int raw, int engine) {
+        if (wh(raw) == 0) return;
+        int e = engine == ELECTRIC || engine == PHEV ? engine : savedEngine();
+        if (saved() == raw && savedEngine() == e) return;
+        File dir = SAVED.getParentFile(), tmp = new File(dir, ".ev-car." + pid() + ".tmp");
+        if (!dir.isDirectory()) return;
+        try {
+            FileOutputStream o = new FileOutputStream(tmp);
+            try {
+                o.write((raw + "\n" + (e != UNKNOWN ? e + "\n" : "")).getBytes("UTF-8"));
+                o.getFD().sync();
+            } finally {
+                o.close();
+            }
+            if (!tmp.renameTo(SAVED)) tmp.delete();
+        } catch (Exception x) {
+            tmp.delete();
+            if (m != null) m.error("save the battery capacity", x);
+        }
+    }
+
+    private static String pid() {
+        try {
+            return String.valueOf(Class.forName("android.os.Process").getMethod("myPid").invoke(null));
+        } catch (Throwable off) {
+            return String.valueOf(System.identityHashCode(Car.class));
+        }
     }
 
     static Car read(Object context) {

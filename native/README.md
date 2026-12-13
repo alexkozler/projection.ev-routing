@@ -5,7 +5,7 @@ This folder is not installed.
 
 | Path | What it is |
 |------|------------|
-| `ev/` | `Ev` (the calls from the patched methods), `Mod` (log, fixed settings, the state file), `Profile` (the mod's `profile.json`), `Precondition` (automatic battery preconditioning, shared by both phones) |
+| `ev/` | `Ev` (the calls from the patched methods), `Mod` (log, fixed settings, the state file), `Profile` (the mod's `profile.json`, with `Profile.Tables`: consumption per model), `Precondition` (automatic battery preconditioning, shared by both phones) |
 | `mod/` | The mod's classes (Java) |
 | `lib/` | The source of `files/libcarplayev.so` (C; `bridge_jni.c` includes the others) |
 | `porter/` | The smali pack `files/porter` is made from (not published: it holds the stock app) |
@@ -39,10 +39,32 @@ conditioning, and gives up when the indicator isn't on in 2 minutes. Test: `tool
 
 ## Android Auto (`aa/`)
 
-`Aa` (in HKMC_GPM) uses the same `VehicleSource`, `Profile` and `Calibration` as CarPlay; what is learned is one file for both
-(`/data/nemesis/epp/state/ev-calibration.json`), from drives with either phone. CarPlay uses one overall scale. Android Auto uses
-its own (`road_*`): only windows averaging 70 km/h or more, each against `RoadModel` at that speed, so easy
-city driving can't make the highway look cheap. Neither scale goes more than 10 % below the profile. `AaModel` writes it as Google's energy model: `0x8003`, then a sensor batch
+`Aa` (in HKMC_GPM) uses the same `VehicleSource`, `Profile`, `Calibration` and `ChargeCurve` as CarPlay; what is learned is one file for both
+(`/data/nemesis/epp/state/ev-calibration.json`), from drives with either phone. `Calibration` learns two scales against the
+car's table (`Profile.Tables`, see `ev/tables/README.md`): slow driving (45 km/h and below) and fast driving (110 km/h and
+above), linear between, so easy city driving can't make the highway look cheap. CarPlay applies them to all ten values;
+Android Auto takes the table at 110 km/h with the scale there. Neither goes more than 15 % below the table.
+
+Like CarPlay, Android Auto starts from `/data/nemesis/epp/state/ev-car` (the BMS's capacity, then the engine type) until the
+BMS answers after a boot (`Car.withSaved`); with no engine type from HSCAN or the file, only an EV head unit's build code makes it electric. Google Maps only takes the energy model on a connection the head unit offered it on,
+so on the very first boot, before the BMS has ever answered, it comes with the next connection.
+
+`ChargeCurve` learns the DC charging curve, in `/data/nemesis/epp/state/ev-charging.json`. It sees a session only while a
+phone's maps are fed (CarPlay subscribed, or an Android Auto session), with the car parked (odometer still) and the charge
+rising faster than AC (25 kW and over, up to the DC port's power plus 20 %). At each 0.5 % step a window reaches back at
+least 90 s and 1 %; its power (charge added x capacity over the time) goes to the 5 % band at its middle, and a session's
+value for a band is the mean of its windows there, kept only for bands it covered whole. Each band keeps its best session
+(a station can only hold the car back; Maps takes the lower of the curve and the station) and is used once two sessions
+have shown it. A band on the session's plateau (within 10 % of its most) and under 85 % of the profile's curve was held back
+by the station (or a cold battery): its value is kept but it doesn't count, so slow stations alone never replace the curve
+(checked only for the long-range IONIQ 5, IONIQ 6 and EV6, whose curve the profile is meant to be; a 160-180 kW station can
+still confirm 50-70 % a little low until a faster session raises it). A change of more than the DC port
+could give since the last poll (plus 0.5 %) is a bad reading and ends the session; a missing reading is skipped, and a step
+after more than 15 s without a reading isn't used as a window's end (windows reach across it).
+Until a band is confirmed the profile's curve goes as it is; after, the curve goes at 0, 10 ... 100 % of capacity,
+unconfirmed points from the profile's curve; from the next start, to both phones. A session needs about 15-20 % of charge to
+save anything (its first and last band are left out), so 0-10 % and 80-100 % mostly stay the profile's; a sharp step in the
+real curve comes out smoothed over one to two bands. To start again, delete the file. `AaModel` writes it as Google's energy model: `0x8003`, then a sensor batch
 with field 23. Fields used: 1 battery (2 reserve, 3 current, 4 full, Wh; 6 air density), 2 road load (1 A, 2 B, 3 C), 3.7 drive
 losses, 4.1 charge power by energy, 5.4 pack losses, 7 climate power by temperature, 8.1 charging times by charger power.
 Google doesn't publish the format: the numbers come from aa-proxy-rs's `ev.proto` and willemcvu/egmp-aa-ev-feat's research notes

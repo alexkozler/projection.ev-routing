@@ -37,12 +37,16 @@ public final class Aa {
     private static Sender sender;
     private static Watcher watcher;
     private static Precondition precondition;
+    /** whether the last sensors call offered the energy model: Google Maps only takes it on a connection it was offered on */
+    private static volatile boolean offered;
 
     private Aa() {}
 
     /** the energy model sensor, for a car that plugs in and gave its battery's capacity */
     public static int[] sensors(int[] s) {
+        offered = false;
         if (s == null || !ready() || !model()) return s;
+        offered = true;
         for (int x : s) if (x == SENSOR_ENERGY_MODEL) return s;
         int[] r = Arrays.copyOf(s, s.length + 1);
         r[s.length] = SENSOR_ENERGY_MODEL;
@@ -61,9 +65,11 @@ public final class Aa {
         return r != null ? r : c;
     }
 
-    private static Car car() {
+    /** the car, with the battery capacity and engine type saved from the BMS's last answer until it answers (Car.withSaved) */
+    static Car car() {
         try {
-            return Car.get(app());
+            Context c = app();
+            return Car.withSaved(new Mod(c), Car.get(c));
         } catch (Exception e) {
             return new Car(Car.UNKNOWN, "", -1, "");
         }
@@ -79,7 +85,7 @@ public final class Aa {
         startWatcher(source);
         if (!ready()) return;
         if (sender != null) sender.end();
-        sender = new Sender((SensorSource) source);
+        sender = new Sender((SensorSource) source, offered);
         sender.start();
     }
 
@@ -220,11 +226,14 @@ public final class Aa {
 
     static final class Sender extends Thread {
         final SensorSource source;
+        /** the energy model was offered on this connection */
+        final boolean offered;
         private boolean ended;
 
-        Sender(SensorSource s) {
+        Sender(SensorSource s, boolean offered) {
             super("AndroidAutoEV");
             source = s;
+            this.offered = offered;
             setDaemon(true);
         }
 
@@ -251,15 +260,29 @@ public final class Aa {
                 Context c = app();
                 Mod m = new Mod(c);
                 Thread.sleep(FIRST_MS);
-                Car car = Car.get(c);
+                Car car = car();
                 m.log("Android Auto: car " + car);
-                String profile = Profile.forCar(car);
-                if (profile == null) {
-                    m.log("Android Auto: no energy model (" + (car.plugs() ? "the car didn't give its battery's capacity" : "not an EV or plug-in hybrid") + ")");
+                if (!offered) {
+                    // the head unit's sensor list went out before the car gave its capacity: the next connection offers it
+                    m.log("Android Auto: no energy model on this connection (" + (car.known() && !car.plugs() ? "not an EV or plug-in hybrid"
+                            : "the car hadn't given its battery's capacity when Android Auto connected; the next connection gets it") + ")");
                     return;
                 }
+                String profile = Profile.forCar(car);
+                // offered with a capacity, so the car normally answers at once: asks again until it does, or the session ends
+                for (boolean said = false; profile == null; ) {
+                    if (!said) {
+                        said = true;
+                        m.log("Android Auto: no energy model yet (" + car + "); asking again every " + POLL_MS / 1000 + " s");
+                    }
+                    Thread.sleep(POLL_MS);
+                    if (over()) return;
+                    car = car();
+                    profile = Profile.forCar(car);
+                }
                 VehicleSource v = new VehicleSource(c, profile);
-                m.log("Android Auto: consumption scale " + v.roadScale + (v.roadScale == 1 ? " (profile; learning on faster roads)" : " (learned on faster roads)"));
+                m.log("Android Auto: consumption scale at 110 km/h " + v.roadScale + (v.roadScale == 1 ? " (the model's table; learning)" : " (learned from driving)"));
+                m.log("Android Auto: DC charging curve: " + v.learnedChargeBands + " of 20 bands learned from charging, the rest the profile's");
                 byte[] last = null;
                 long at = 0;
                 while (!over()) {

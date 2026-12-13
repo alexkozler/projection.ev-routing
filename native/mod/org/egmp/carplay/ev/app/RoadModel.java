@@ -1,6 +1,6 @@
 package org.egmp.carplay.ev.app;
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** What steady driving costs by speed, for Android Auto's energy model and for learning from it: a road load
+/** What steady driving costs by speed, for Android Auto's energy model: a road load
  *  F = k (A + C v2) plus losses. k is set so that REF_MPS costs a given battery Wh/m. Approximate Ioniq 6 figures. */
 public final class RoadModel {
     /** 2100 kg with driver, rolling resistance 0.008; Cd 0.21-0.22 x 2.3 m2 x air density / 2 */

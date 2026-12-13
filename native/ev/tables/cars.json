@@ -1,0 +1,37 @@
+{
+  "about": "Gen5W E-GMP cars for EV Routing's consumption tables. Road load: EPA Test Car List, Target Coef A (lbf), B (lbf/mph), C (lbf/mph^2) and Equivalent Test Weight (lb), as tested; files 22-testcar (MY2022), 23-testcar (MY2023), 24-testcar (MY2024) and 25-testcar (MY2025, IONIQ 6 only), from https://www.epa.gov/compliance-and-fuel-economy-data/data-cars-used-testing-fuel-economy. Every tested configuration of these model years is in, except the EV6 GT (577 hp; it learns up from the LR table, within the 1.35 limit). Where EPA lists two results for a configuration, their mean. Each table is the mean of its configurations, because the car doesn't say its drive or wheel size; learning on the car corrects the rest. EPA's charge-depleting UDDS and Highway results (unadjusted, kWh/100 mi) are kept only as a check.",
+  "cars": [
+    {"id": "ioniq5-sr", "model": "IONIQ5", "max_kwh": 65, "configs": [
+      {"name": "IONIQ 5 SR RWD (MY2022-24)", "etw_lb": 4250, "a": 18.868, "b": 0.59641, "c": 0.016432, "epa_udds": 18.3, "epa_hwfet": 24.7}
+    ]},
+    {"id": "ioniq5-lr", "model": "IONIQ5", "max_kwh": 999, "configs": [
+      {"name": "IONIQ 5 LR RWD (MY2022-24)", "etw_lb": 4500, "a": 25.158, "b": 0.10857, "c": 0.022881, "epa_udds": 17.6, "epa_hwfet": 23.9},
+      {"name": "IONIQ 5 LR AWD (MY2022)", "etw_lb": 4750, "a": 26.849, "b": 0.40922, "c": 0.020726, "epa_udds": 21.25, "epa_hwfet": 27.0},
+      {"name": "IONIQ 5 LR AWD (MY2023-24)", "etw_lb": 4750, "a": 26.229, "b": 0.3234, "c": 0.021632, "epa_udds": 20.2, "epa_hwfet": 25.6},
+      {"name": "IONIQ 5 LR AWD, heavier config (MY2022-24)", "etw_lb": 5000, "a": 34.342, "b": 0.21928, "c": 0.022718, "epa_udds": 22.4, "epa_hwfet": 27.4}
+    ]},
+    {"id": "ioniq6-sr", "model": "IONIQ6", "max_kwh": 65, "configs": [
+      {"name": "IONIQ 6 SR RWD (MY2023-25)", "etw_lb": 4250, "a": 22.038, "b": 0.22029, "c": 0.014573, "epa_udds": 15.2, "epa_hwfet": 19.1}
+    ]},
+    {"id": "ioniq6-lr", "model": "IONIQ6", "max_kwh": 999, "configs": [
+      {"name": "IONIQ 6 LR RWD 18in (MY2023-25)", "etw_lb": 4500, "a": 23.958, "b": 0.15007, "c": 0.015929, "epa_udds": 15.8, "epa_hwfet": 18.9},
+      {"name": "IONIQ 6 LR RWD 20in (MY2023-25)", "etw_lb": 4500, "a": 32.53, "b": 0.16204, "c": 0.019041, "epa_udds": 18.9, "epa_hwfet": 23.3},
+      {"name": "IONIQ 6 LR AWD 18in (MY2023-25)", "etw_lb": 4750, "a": 26.773, "b": 0.15604, "c": 0.016117, "epa_udds": 17.7, "epa_hwfet": 20.7},
+      {"name": "IONIQ 6 LR AWD 20in (MY2023-25)", "etw_lb": 4750, "a": 34.567, "b": 0.15955, "c": 0.019295, "epa_udds": 21.1, "epa_hwfet": 24.9}
+    ]},
+    {"id": "ev6-sr", "model": "EV6", "max_kwh": 65, "configs": [
+      {"name": "EV6 SR RWD (MY2022-24)", "etw_lb": 4250, "a": 23.365, "b": 0.16194, "c": 0.021063, "epa_udds": 17.1, "epa_hwfet": 23.2}
+    ]},
+    {"id": "ev6-lr", "model": "EV6", "max_kwh": 999,
+     "measured": {
+       "note": "One 2022 EV6 GT-Line AWD (US, 27,364 mi), from Kia Connect's per-trip Drivetrain column, which is the quantity these tables model and is net of regeneration. Eight local legs at 43-55 km/h read 128 Wh/km against the table's 114.9, and nine motorway legs at 104.6 km/h read 163.9 against 188.4 - so the table reads about 11 % low at the town end and 13 % high at the motorway end. Both ends are corrected. The measurement is NOT adjusted for this car's configuration, because the four EV6 LR configurations spread about +-10 % about the mean but roughly uniformly across speed, so a trim offset moves both scales by the same factor (about 1.06 and 0.83 if this car is the +5 % configuration) - a guess at which configuration it is would be less sound than the raw measurement. Two cautions. The nine motorway legs are not homogeneous: the first three average 140 Wh/km and the last five 180 at the same speeds, so they cannot separate a table error from that day's wind, drafting or odometer error, and the reverse-direction drive would settle it. And the correction un-matches the EPA lab result this table was fitted to - at HWFET's 77.7 km/h the corrected row reads about 6 % under EPA times the 0.90 charging efficiency. low_kmh and high_kmh are Calibration's LOW_KMH and HIGH_KMH, so the correction has the same two-scale form the on-car learner fits; what it adds is a table that is right before the learner has data, and for a car that never accumulates enough driving to learn.",
+       "low_scale": 1.11, "high_scale": 0.87, "low_kmh": 45, "high_kmh": 110
+     },
+     "configs": [
+      {"name": "EV6 LR RWD (MY2022-24)", "etw_lb": 4500, "a": 23.313, "b": 0.11939, "c": 0.022206, "epa_udds": 17.1, "epa_hwfet": 22.7},
+      {"name": "EV6 LR AWD 19in (MY2022-24)", "etw_lb": 4750, "a": 23.992, "b": 0.2289, "c": 0.020912, "epa_udds": 19.7, "epa_hwfet": 24.2},
+      {"name": "EV6 LR AWD, second config (MY2022)", "etw_lb": 4750, "a": 33.661, "b": 0.14685, "c": 0.022228, "epa_udds": 20.8, "epa_hwfet": 26.2},
+      {"name": "EV6 LR AWD 20in (MY2023-24)", "etw_lb": 5000, "a": 36.158, "b": 0.29099, "c": 0.019825, "epa_udds": 21.8, "epa_hwfet": 26.7}
+    ]}
+  ]
+}
