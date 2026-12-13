@@ -4,31 +4,44 @@ Against `Tables.WH_PER_M` for `ev6-lr` (107.4, 112.5, 121.6, 136.3, 159.5, 178.4
 256.7, 288.9 Wh/km at 27, 45, 60, 75, 90, 100, 110, 120, 130, 140 km/h), from one 2022 Kia EV6
 (US, GT-Line AWD, 77.4 kWh, firmware 260507), on its own driving.
 
-The tables exclude climate and auxiliaries, so the matching column is Kia Connect's trip report,
-which splits a drive into Drivetrain, Climate, Accessories, Battery care and Regeneration.
-**Drivetrain** is the quantity to compare, and it is net of regeneration.
+The tables exclude climate and auxiliaries, so the closest column in Kia Connect's trip report -
+which splits a drive into Drivetrain, Climate, Accessories, Battery care and Regeneration - is
+**Drivetrain plus Accessories**: the tables absorb the 12 V loads into their own 250 W term, and Kia
+books those loads under Accessories. The checks below use Drivetrain alone, so they read a little low.
+Drivetrain is net of regeneration.
 
 ## Regeneration is already inside Drivetrain
 
 For 2026-12-09 the car's own log gives 41.7 km and 6.16 kWh from the BMS, 147.7 Wh/km. The portal
 reports the same drive as two trips totalling 40.0 km and 5,681 Wh of "Electricity Used", 142.0
-Wh/km - 4 % apart. "Used" is the sum of the five columns, so a *gross* Drivetrain would put that
-drive's net consumption at 58 Wh/km, which no EV6 does. Drivetrain is net, which is what the model
-produces: a share of braking energy recovered.
+Wh/km. That is 4 % apart per km and 8.4 % apart in energy, and the two distances disagree by 1.7 km,
+so the agreement is real but not tight.
+
+"Used" being the sum of the five columns does not on its own fix the sign of Drivetrain: a gross
+Drivetrain with Regeneration entered as a negative number sums to the same net. What fixes it is the
+size - a gross Drivetrain would put the net at 58 Wh/km, which no EV6 does. So Drivetrain is net of
+regeneration, as the model produces.
+
+Drivetrain alone is still not quite the modelled quantity: the tables carry a 250 W constant plus
+15 W per m/s for the 12 V loads, which Kia books under Accessories. See the header.
 
 ## Two checks
 
-| drive | average speed | Drivetrain measured | `ev6-lr` | gap |
+Both are aggregates over many legs. Single trips are not usable for this - see below.
+
+| sample | average speed | Drivetrain measured | `ev6-lr` | gap |
 |---|---|---|---|---|
-| 2026-12-09, two local legs | ~50 km/h | 114 Wh/km | 115.5 | -1 % |
-| 2026-11-28, 1,050 mi over 16.8 h | 101 km/h | 164 Wh/km | 181 | -9 % |
+| 28 Nov, nine legs, 1,687 km | 104.6 km/h driving | 163.9 Wh/km | 188.4 | **-13 %** |
+| 23-27 Nov and 9 Dec, eight legs | 43-55 km/h | 128 Wh/km | 112.5-121.6 | **+9 %** |
 
-The first is two 12.43 mi runs of the same route in opposite directions - 110 and 174 Wh/km of
-"Used" - so it averages equal climbs and descents.
+The two point opposite ways: the table reads about **13 % high at motorway speed and 9 % low in
+town**. That is a shape difference rather than a scale error, and it is the same shape the fitted
+bands below show.
 
-The second is the larger sample by distance and the weaker check: it ran westward from North
-Carolina to Texas, a net descent, and the altitude terms are part of the profile, so part of the gap
-is the route. It needs a flat route before it counts against the table.
+An earlier draft led with a two-leg pair - 12.43 mi of the same route in opposite directions, 114
+Wh/km against 115.5, -1 % - and gave the 28 Nov gap as -9 % at 101 km/h. Both were wrong: two legs
+cannot carry a check (that route's own legs run 89.7 and 139.0 Wh/km), and 1,687 km over 16.12 h of
+driving is 104.6 km/h, where the distance-weighted table value is 188.4, not 181.
 
 ## Still open here
 
@@ -41,9 +54,13 @@ local driving at a spread of steady speeds, Drivetrain against the table, is wha
 - **EVKX** (evkx.net, EV6 Long Range AWD GEN1) reports 180, 220 and 240 Wh/km at 90, 112 and 120
   km/h in its own ideal conditions. Those are totals, so they bound the table's drivetrain figures
   from above rather than test them; the shape is consistent.
-- **Altitude terms.** The same 12.43 mi route driven both ways differs by about 1.3 kWh in the
-  portal's energy - roughly 300 m of net elevation, or 4.3 Wh/m. The table's own values are 6.43
-  Wh/m up and 5.17 down, so any route with a known profile tests both directly.
+- **Altitude terms.** The same 12.43 mi route driven both ways differs by about 1.3 kWh of "Used"
+  (0.99 kWh of Drivetrain). Two runs in opposite directions differ by the *sum* of the two terms, not
+  the difference, so 1.3 kWh implies about 110 m of elevation change across the route, and 0.99 kWh
+  about 85 m. The table's terms are 6.43 Wh/m up and 5.17 down, i.e. 11.6 Wh/m for the round trip.
+  Either the route's elevation change is far smaller than the ~300 m an earlier draft assumed, or the
+  table's altitude terms are roughly 2.7 times too high. This check does not confirm them, and it
+  cannot be settled without the route's real profile - left open rather than claimed.
 - **Charging sessions.** Eight DC sessions in one week on this car averaged 69, 111 and 215 kW over
   overlapping SOC bands, entirely by station. That is the case `ChargeCurve`'s best-session rule is
   for: a mean would have learned a curve the car is not limited to.
@@ -96,7 +113,7 @@ This is the spread `ChargeCurve`'s best-session rule exists for: the same car av
 143, 152 and 154 kW over six sessions in three days at overlapping state of charge, and it was the
 stations doing it.
 
-## Capacity and charging efficiency, from one matched charge
+## Capacity and charging efficiency, from two matched charges
 
 The home charger's export and the EV logs overlap, so one charge can be read from both ends:
 
@@ -106,39 +123,64 @@ The home charger's export and the EV logs overlap, so one charge can be read fro
 | BMS energy into the pack | **45,942 Wh** |
 | display SoC span | **65.0 %** |
 | AC efficiency | **86.8 %** |
-| exposed window | **70.7 kWh**, or 709 Wh/% |
+| exposed window | **70.7 kWh**, or 706.8 Wh/% |
 
-709 Wh/% is the same figure the 81 BMS-versus-SoC level pairs give, and 70.7 kWh agrees with the DC
-session energies (70.6 kWh). Three methods land at 70.6-70.7 kWh while the nameplate is 74 kWh, so
-about 3.3 kWh looks like reserve rather than degradation.
+45,942/65.0 is 706.8 Wh/%, not 709. And the 81 BMS-versus-SoC level pairs and the eight DC session
+energies are the *same* quantity measured again, not independent checks - all three are BMS energy
+against displayed charge - so they agree by construction rather than by confirmation. They also do
+not agree as tightly as they look: the DC sessions average 333.95 kWh over 469.0 % of charge, 71.2
+kWh, and range 69.3-73.6 kWh session by session.
 
-Both figures are floors. With the car plugged in, a remote start draws from the wall rather than the
-pack, so the charger's number can only overstate what the battery took. That is also why one 2025
-session reads 78.59 kWh, above the pack's own 77.4 kWh gross.
+**And a second matched charge disagrees.** The 10 Dec session put 31.558 kWh into the pack over a
+42 % span, which is 75.1 kWh. Extrapolated linearly that puts the energy at 0 % displayed charge at
+-4.5 kWh, which is impossible - so either the display is not linear in energy, or BMS energy is not
+the quantity to divide by it. Either way 709 Wh/% and 70.6 kWh are not settled; the honest statement
+is "roughly 70-75 kWh, depending on the session and the method".
 
-**This bears on the question the tables' README leaves open.** It takes EPA's results to be energy
-from the charger and multiplies by an assumed 90 % charging efficiency. The measurement above is
-charger-to-pack on this car, on a Level 2 charge: 86.8 %, and a floor.
+**The nameplate is not a source.** 74 kWh appears here and in the profile, but 74000 is the Ioniq 6
+template value the profile starts from (`Profile.java:80`), not this car's spec - the figure used
+elsewhere in this document is 77.4 kWh. So "about 3.3 kWh looks like reserve rather than
+degradation" rests on a number with no better source than the template, and "reserve rather than
+degradation" is not established at all: a 2022 pack can be a few percent down, and the
+state-of-health field this car reports reads 100 % while flipping between 76 % and 137 % on other
+reads, so it cannot carry the claim either.
 
-**The 10 December charge gives the same figure without the floor, and splits it.** A second matched
-Level 2 charge took the car from 58 % to 100 % display:
+**Only the charger-side figure is a floor.** With the car plugged in, a remote start draws from the
+wall rather than the pack, so the *charger's* number can overstate what the battery took. That says
+nothing about BMS energy over displayed charge, which is the other figure here. And the 78.59 kWh
+2025 session needs no remote start to explain it: a low-to-full AC charge at ~87 % efficiency needs
+more than 77.4 kWh from the wall anyway, which is consistent with a ~70 kWh window.
 
-| measured where | kWh | efficiency |
+**A second matched charge, 10 December.** Same method, a Level 2 session from 58 % to 100 % display:
+
+| measured where | kWh | ratio to the row below |
 |---|---|---|
 | wall (the charger's own meter) | 35.0396 | |
-| the car's `Cumulative Energy Charged` (6,359.1 -> 6,393.1) | 34.0 | **97.0 %** |
-| into the pack (BMS energy, 39,064 -> 70,622 Wh) | 31.558 | **92.8 %** |
+| the car's `Cumulative Energy Charged` (6,359.1 -> 6,393.1) | 34.0 | 97.0 % |
+| into the pack (BMS energy, 39,064 -> 70,622 Wh) | 31.558 | 92.8 % |
 | wall to pack | | **90.1 %** |
 
-The counter lands between the two because it reads at the **onboard charger's DC output** - after the
-OBC's own loss, before the cable, contactor and pack losses. (Its own Ah agrees with its kWh at ~740 V,
-which is pack voltage, so it is an electrical measurement rather than a nominal one.) That is also why
-it must not be used for capacity: 34.0 kWh over a 42 % span reads as 81 kWh, where the pack exposes
-70.6.
+**This does not show where the counter sits, and the first explanation does not survive.** The
+counter is between the wall and the pack; *where* between them is not established. Its Ah agreeing
+with its kWh at ~740 V says nothing - the charger's output and the pack's terminals are on the same
+HV bus, so the voltage cannot discriminate. And the obvious reading, that it is the OBC's output and
+the 2.4 kWh between it and the pack is cable and contactor loss, fails on size: at the ~15 A this
+charge drew, that path is milliohm-scale, so its loss is tens of watts - under 0.1 kWh over the
+session - not 2.4 kWh. HV loads running during a December charge (pack heating, the 12 V converter),
+or an integrated counter disagreeing with a SoC-derived BMS estimate, fit the 7.2 % far better. 97 %
+is also high for an 11 kW onboard charger in the taper.
 
-So the assumed 90 % resolves into two stages, and the total lands on 90.1 %. **If EPA's results are
-energy from the wall, 90 % is right. If they are energy at the OBC's output, the figure should be
-92.8 %.**
+**And it is not "the same figure without the floor".** Nothing rules out heating or climate being on
+during the 10 Dec charge, which is exactly what inflated the 29 Nov session. The two charges give
+86.8 % and 90.1 %, 3.3 points apart, and dismissing the lower one on an unproven hypothesis is not
+warranted.
+
+**What the open question actually needs.** The tables assume EPA's results are energy from the
+charger and apply 90 %. If EPA's recharge energy is measured at the wall - which the charge-depleting
+procedure specifies - then 90 % is the right multiplier, and this measurement agrees with it at
+90.1 %. If it were OBC-side, the multiplier would be 92.8 %. That is a standard to check rather than
+an ambiguity to leave in the table, and the row above is the counter-to-pack ratio, not a second
+stage of wall-to-pack.
 
 ## What these figures are not comparable to
 
@@ -153,10 +195,12 @@ over the same drives. Drivetrain is the comparable column, and it is what the ch
 Kia's trip report gives per-trip Drivetrain energy, which is the quantity the tables model. Two
 aggregates, and one warning about using single trips for this.
 
-**28 Nov, the drive home.** Nine legs, 1,687 km, average 101 km/h, drivetrain 276,560 Wh, so
-**163.9 Wh/km**. The table gives 178-200 over 100-110 km/h, so the car reads about 10 % below it.
-That day ran westward from North Carolina to Texas, a net descent, and the altitude terms carry it,
-so part of that gap is the route rather than the table.
+**28 Nov, the drive home.** Nine legs, 1,687 km, 16.12 h of driving, so an average of **104.6 km/h**
+(the 16.8 h elapsed includes charge stops), drivetrain 276,560 Wh, so **163.9 Wh/km**. Weighted by
+distance, the table gives **188.4** over those speeds, so the car reads **13 % below** it. (An
+earlier draft said 101 km/h and 10 %.) That day ran westward from North Carolina to Texas, a net
+descent - but see the caveats below: the altitude terms bound that at under 2 % of the day's energy,
+so the descent does not explain the gap.
 
 | leg | km | km/h | Wh/km |
 |---|---|---|---|
@@ -177,3 +221,19 @@ so part of that gap is the route rather than the table.
 194 at the same 101-109 km/h, and the 9 Dec pair is the same 12.43 mi route in each direction at
 89.7 and 139.0 Wh/km. Elevation, wind and traffic move one leg by a fifth either way, which is more
 than the difference being looked for. The aggregates are the smallest window that holds still.
+
+## What these checks cannot say
+
+- **Which configuration the car is.** The generator's inputs carry a spread across trims, and the
+  README says the lightest configuration sits about 11 % under the mean. A single GT-Line AWD
+  differs from the mean by roughly that - the same size as the 9-13 % gaps above - so those gaps
+  cannot separate a table error from the car simply being a heavier configuration.
+- **Battery temperature.** Not recorded for any of these drives, and it moves both DC power and
+  rolling resistance.
+- **Wind, tyres and trim.** None measured. The 28 Nov gap was attributed to a net descent, but the
+  altitude terms bound that: even a 1,000 m net drop is about 5 kWh of that day's 276.6 kWh, under
+  2 % of a 13 % gap.
+- **The auxiliary loads.** The tables absorb 12 V loads into their own term while Kia books them
+  under Accessories, so neither Drivetrain alone nor Used is exactly the modelled quantity.
+- **Average speed is not steady speed.** Every figure here is an average over real traffic, so the
+  table's 5-10 km/h grid points are sampled as intervals rather than as points.

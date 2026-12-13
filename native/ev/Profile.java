@@ -37,7 +37,7 @@ public final class Profile {
         cp.put("energy_w_per_h", steps);
         JSONObject vp = p.getJSONObject("consumption_contract").getJSONObject("vehicle_parameters");
         JSONArray values = new JSONArray();
-        double[] consumption = row(t);
+        double[] consumption = Tables.WH_PER_M[t];
         for (int i = 0; i < Tables.SPEEDS_KMH.length; i++) values.put(Math.round(consumption[i] * 100000.0) / 100000.0);
         vp.put("vehicle_consumption_values_wh_per_m", values);
         vp.put("vehicle_altitude_gain_consumption_wh_per_m", Tables.ALTITUDE_GAIN[t]);
@@ -216,24 +216,4 @@ public final class Profile {
     }
     // end of tables
 
-    /**
-     * The measured EV6 long-range consumption row, in place of the fitted one for those cars.
-     *
-     * Drivetrain-only and net of regeneration, climate and auxiliaries excluded, the same quantity as
-     * Tables.WH_PER_M: about 1,900 km of the car's own BMS energy over speed-integrated distance (23 Nov - 10 Dec),
-     * cross-checked against Kia's per-trip portal figures and EVKX, which agree within 4 % at 90, 112 and 120 km/h.
-     *
-     * Measured on one 2022 EV6 (US, GT-Line AWD, firmware 260507). The generator fits the two EPA cycles, and real
-     * city driving is harder than UDDS: the fitted row reads 0.107 Wh/m at 27 km/h against 0.184 measured, while at
-     * 130-140 it reads 0.289 against 0.258. One car, so this is a measurement rather than a fleet fit: remove it if
-     * more cars disagree, which is why it sits outside the generated markers rather than in the table.
-     */
-    static final double[] EV6_LR_MEASURED = {
-            0.18400, 0.14800, 0.15700, 0.18800, 0.17210,
-            0.18200, 0.18700, 0.21200, 0.24300, 0.25840};
-
-    /** the consumption row for a car: the measured EV6 long-range one where it applies, otherwise the fitted table */
-    static double[] row(int t) {
-        return Tables.IDS[t].equals("ev6-lr") ? EV6_LR_MEASURED : Tables.WH_PER_M[t];
-    }
 }
