@@ -99,14 +99,23 @@ def mean_config(configs):
 def measured_scale(car, kmh):
     """a car's own measured correction to the table's shape, where one has been fitted (cars.json's "measured").
 
-    Two scales, low and high, ramped between the same speeds Calibration uses on the car, so the correction is
-    exactly what the on-car learner can express. It corrects the table's *shape*: the per-car level is what
-    Calibration fits, and one car's offset from the fleet mean is that car's trim rather than a table error."""
+    Two scales, low and high, ramped between the same speeds Calibration uses on the car, so the correction has
+    the same two-scale form the on-car learner fits. It is one car's measurement, not adjusted for that car's
+    configuration: a trim offset moves both scales by the same factor, so applying only one end would be a shape
+    nothing measured."""
     m = car.get("measured")
     if not m:
         return 1.0
     h = max(0.0, min(1.0, (kmh - m["low_kmh"]) / (m["high_kmh"] - m["low_kmh"])))
     return m["low_scale"] * (1 - h) + m["high_scale"] * h
+
+
+def car_row(car, values):
+    """the row as written for a car: the generated table with the car's own measured correction, if it has one.
+
+    Applied when writing rather than when building, so the fallback row stays the mean of the generated tables:
+    one car's measurement says nothing about a model this file has no data for."""
+    return [v * measured_scale(car, k) for v, k in zip(values, SPEEDS_KMH)]
 
 
 def table(car, udds, hwfet):
@@ -133,7 +142,6 @@ def main():
     for car in cars:
         mean = mean_config(car["configs"])
         values, _ = table(mean, udds, hwfet)
-        values = [v * measured_scale(car, k) for v, k in zip(values, SPEEDS_KMH)]
         kg = mean["etw_lb"] * 0.45359237
         rows.append((car, values, kg * G / 3600 * (1 + DRIVE_LOSS), kg * G / 3600 * REGEN))
         for c in car["configs"]:
@@ -167,7 +175,7 @@ def main():
     j.append("    /** battery Wh per metre at SPEEDS_KMH, climate not included */")
     j.append("    public static final double[][] WH_PER_M = {")
     for r in rows:
-        j.append("            " + arr(r[1]) + ",")
+        j.append("            " + arr(car_row(r[0], r[1])) + ",")
     j.append("            " + arr(generic) + "};")
     j.append("    /** battery Wh per metre climbed, and given back per metre descended */")
     j.append("    public static final double[] ALTITUDE_GAIN = " + arr([r[2] for r in rows] + [gain], "%.2f") + ";")
@@ -208,7 +216,7 @@ def main():
     src = re.sub(r'(vehicle_altitude_loss_consumption_wh_per_m\\": )[0-9.]+', lambda q: q.group(1) + "%.2f" % loss, src)
     open(out, "w").write(src)
     for r in rows + [({"id": "egmp"}, generic, gain, loss)]:
-        print("%-10s %s  climb %.2f / %.2f" % (r[0]["id"], " ".join("%5.1f" % (x * 1000) for x in r[1]), r[2], r[3]))
+        print("%-10s %s  climb %.2f / %.2f" % (r[0]["id"], " ".join("%5.1f" % (x * 1000) for x in car_row(r[0], r[1])), r[2], r[3]))
 
 
 if __name__ == "__main__":
