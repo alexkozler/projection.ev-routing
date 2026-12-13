@@ -137,13 +137,22 @@ kWh, and range 69.3-73.6 kWh session by session.
 the quantity to divide by it. Either way 709 Wh/% and 70.6 kWh are not settled; the honest statement
 is "roughly 70-75 kWh, depending on the session and the method".
 
-**The nameplate is not a source.** 74 kWh appears here and in the profile, but 74000 is the Ioniq 6
-template value the profile starts from (`Profile.java:80`), not this car's spec - the figure used
-elsewhere in this document is 77.4 kWh. So "about 3.3 kWh looks like reserve rather than
-degradation" rests on a number with no better source than the template, and "reserve rather than
-degradation" is not established at all: a 2022 pack can be a few percent down, and the
-state-of-health field this car reports reads 100 % while flipping between 76 % and 137 % on other
-reads, so it cannot carry the claim either.
+**74 kWh is the usable figure and 77.4 kWh is the gross pack.** 77.4 kWh is Kia's long-range pack for
+2022 (the 2024 facelift moved to 84 kWh). The 74000 in `Profile.java` is the Ioniq 6 base profile's
+placeholder, but `forCar` reads it only to work out a scale factor and then replaces it with the
+capacity the car reports over the HEV service (`BMS_EvEnergyCapa`, `Car.java:27`); the energy axis, the
+5 % steps and `Tables.pick` are all built from that value. So the profile runs on whatever the car
+reports, not on the template. Usable and gross are different quantities, and this document had been
+using them interchangeably.
+
+On that basis "reserve rather than degradation" is *supported but not proven*: the two measurement
+windows land at 70.7 and 75.1 kWh, which bracket a usable 74, and the gap from there up to 77.4 gross
+is what a top reserve would be. But the windows are themselves 4.4 kWh apart - the same size as the
+effect being looked for - and a 2022 pack can also be a few percent down. The state-of-health field
+this car reports reads 100 % while flipping between 76 % and 137 % on other reads, so it cannot settle
+it either way. **Reading the car's own `BMS_EvEnergyCapa` settles it**, and nothing held here records
+that value: the OBD export carries `Remaining energy` and the cumulative counters, but no capacity
+field, because `BMS_EvEnergyCapa` comes over the HEV service rather than as a polled PID.
 
 **Only the charger-side figure is a floor.** With the car plugged in, a remote start draws from the
 wall rather than the pack, so the *charger's* number can overstate what the battery took. That says
