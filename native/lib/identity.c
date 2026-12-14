@@ -106,9 +106,6 @@ static int identity_start_status(int which){
     if(which>=16 && which<16+(int)sizeof start_offer)return start_offer[which-16];
     return -1;
 }
-/* The power parameter of a ConnectorType: iOS accessoryd (27.2.1 __parseIdentificationParams) takes 12 CCS1, 13 CCS2, 14 J1772,
- * 15 CHAdeMO, 16 Mennekes, 17 GB/T DC, 18 GB/T AC, 19 NACS DC (Tesla), 20 NACS AC: 12 + the type. */
-static u16 power_id(u32 type){return (u16)(12+type);}
 static void connector_dc(u16 a,u16 b,u32 c,void *d){(void)a;(void)b;(void)c;(void)d;connector=dc_type;}
 static void connector_ac(u16 a,u16 b,u32 c,void *d){(void)a;(void)b;(void)c;(void)d;connector=ac_type;}
 static void *info_value(u16 id,u16 type,u16 *n,void *key,int *more){
@@ -116,8 +113,8 @@ static void *info_value(u16 id,u16 type,u16 *n,void *key,int *more){
     if(id==2)return &engine;
     if(id==6 || id==8)return display_name;
     if(id==11)return &connector;
-    if(id==power_id(dc_type))return &dc_w;
-    if(id==power_id(ac_type))return &ac_w;
+    if(id==12)return &dc_w;
+    if(id==14)return &ac_w;
     return info_lookup(id,type,n,key,more);
 }
 static void *status_value(u16 id,u16 type,u16 *n,void *key,int *more){return status_lookup(id,type,n,key,more);}
@@ -224,7 +221,7 @@ static int identity_configure(const char *name,u32 len,u32 dc,u32 ac){
     }
     info_copy[5]=parameter(11,8);info_copy[5].init=(u32)connector_dc;
     info_copy[6]=parameter(11,8);info_copy[6].init=(u32)connector_ac;
-    info_copy[7]=parameter(power_id(dc_type),6);info_copy[8]=parameter(power_id(ac_type),6);
+    info_copy[7]=parameter(12,6);info_copy[8]=parameter(14,6);
     for(u32 i=0;i<13;i++){status_copy[i]=status_table[i];u16 id=status_copy[i].id;if(id==3 || id==6 || id==11 || id==15)status_copy[i].used=1;}
     status_copy[13]=parameter(21,12);status_copy[14]=parameter(30,12);
     __atomic_store_n(&configured,1,__ATOMIC_RELEASE);
