@@ -14,7 +14,7 @@ import org.json.*;
  *  /data/nemesis/epp/state/ev-charging.json. */
 final class ChargeCurve {
     static final int BINS=20,POINTS=11,VERSION=1,CONFIRM=2;
-    /** a window: at least this long (with 5 s polls each step is timed within 2.5 s) and this much charge */
+    /** a window: at least this long (each step is timed within half the poll interval: 2.5 s at 5 s, 5 s at 10 s) and this much charge */
     static final double WINDOW_S=90,WINDOW_SOC=1.0;
     /** DC only: above any AC charging (MIN_DC_W, and the car's AC port 25 % over) and at most the DC port 20 % over;
      *  a plug-in hybrid's profile gives its DC port the AC power, so it learns nothing. A step of more than the DC port
