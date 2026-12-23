@@ -2727,7 +2727,7 @@ N Lepp/ev/Ev$2; epp/ev/Ev$2.smali 62
     return-void
 .end method
 
-N Lepp/ev/Ev; epp/ev/Ev.smali 1574
+N Lepp/ev/Ev; epp/ev/Ev.smali 1552
 .class public final Lepp/ev/Ev;
 .super Ljava/lang/Object;
 .source "Ev.java"
@@ -3185,55 +3185,33 @@ N Lepp/ev/Ev; epp/ev/Ev.smali 1574
 .end method
 
 .method private static enableGroups()V
-    .registers 7
+    .registers 3
     .annotation system Ldalvik/annotation/Throws;
         value = {
             Ljava/lang/Exception;
         }
     .end annotation
 
-    const-string v0, "com.tcc.iap2server.Iap2InitInformationMsg"
+    const-string v0, "Lcom/tcc/iap2server/Iap2InitInformationMsg;->iAP2UsedVehicelInformation:I,"
 
-    invoke-static {v0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+    invoke-static {v0}, Lepp/ev/Mod;->field(Ljava/lang/String;)Ljava/lang/reflect/Field;
 
     move-result-object v0
 
-    const/4 v1, 0x2
+    const/4 v1, 0x0
 
-    new-array v2, v1, [Ljava/lang/String;
+    const/4 v2, 0x1
 
-    const-string v3, "iAP2UsedVehicelInformation"
+    invoke-virtual {v0, v1, v2}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
 
-    const/4 v4, 0x0
+    const-string v0, "Lcom/tcc/iap2server/Iap2InitInformationMsg;->iAP2UsedVehicleStatus:I,"
 
-    aput-object v3, v2, v4
+    invoke-static {v0}, Lepp/ev/Mod;->field(Ljava/lang/String;)Ljava/lang/reflect/Field;
 
-    const-string v3, "iAP2UsedVehicleStatus"
+    move-result-object v0
 
-    const/4 v5, 0x1
+    invoke-virtual {v0, v1, v2}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
 
-    aput-object v3, v2, v5
-
-    :goto_13
-    if-ge v4, v1, :cond_25
-
-    aget-object v3, v2, v4
-
-    invoke-virtual {v0, v3}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
-
-    move-result-object v3
-
-    invoke-virtual {v3, v5}, Ljava/lang/reflect/Field;->setAccessible(Z)V
-
-    const/4 v6, 0x0
-
-    invoke-virtual {v3, v6, v5}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
-
-    add-int/lit8 v4, v4, 0x1
-
-    goto :goto_13
-
-    :cond_25
     return-void
 .end method
 
@@ -4302,7 +4280,7 @@ N Lepp/ev/Ev; epp/ev/Ev.smali 1574
     return-void
 .end method
 
-N Lepp/ev/Mod; epp/ev/Mod.smali 475
+N Lepp/ev/Mod; epp/ev/Mod.smali 518
 .class public final Lepp/ev/Mod;
 .super Ljava/lang/Object;
 .source "Mod.java"
@@ -4383,43 +4361,86 @@ N Lepp/ev/Mod; epp/ev/Mod.smali 475
     return-object p0
 .end method
 
-.method public static get(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
-    .registers 4
+.method static field(Ljava/lang/String;)Ljava/lang/reflect/Field;
+    .registers 6
     .annotation system Ldalvik/annotation/Throws;
         value = {
             Ljava/lang/Exception;
         }
     .end annotation
 
-    const-string p0, "com.tcc.iap2server.Iap2Service"
+    const-string v0, ";->"
 
-    invoke-static {p0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+    invoke-virtual {p0, v0}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    invoke-virtual {p0, v1, v0}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+
+    move-result-object v2
+
+    const/16 v3, 0x2f
+
+    const/16 v4, 0x2e
+
+    invoke-virtual {v2, v3, v4}, Ljava/lang/String;->replace(CC)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-static {v2}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+
+    move-result-object v2
+
+    add-int/lit8 v0, v0, 0x3
+
+    const/16 v3, 0x3a
+
+    invoke-virtual {p0, v3}, Ljava/lang/String;->indexOf(I)I
+
+    move-result v3
+
+    invoke-virtual {p0, v0, v3}, Ljava/lang/String;->substring(II)Ljava/lang/String;
 
     move-result-object p0
 
-    const-string v0, "iap2.service.native_lock"
-
-    invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result p1
-
-    if-eqz p1, :cond_11
-
-    const-string p1, "mLock"
-
-    goto :goto_13
-
-    :cond_11
-    const-string p1, "mHandleIap2"
-
-    :goto_13
-    invoke-virtual {p0, p1}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+    invoke-virtual {v2, p0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
 
     move-result-object p0
 
-    const/4 p1, 0x1
+    invoke-virtual {p0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    invoke-virtual {p0, p1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
+    return-object p0
+.end method
+
+.method public static get(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+    .registers 3
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Exception;
+        }
+    .end annotation
+
+    const-string p0, "iap2.service.native_lock"
+
+    invoke-virtual {p1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_b
+
+    const-string p0, "Lcom/tcc/iap2server/Iap2Service;->mLock:Ljava/lang/Object;,"
+
+    goto :goto_d
+
+    :cond_b
+    const-string p0, "Lcom/tcc/iap2server/Iap2Service;->mHandleIap2:J,"
+
+    :goto_d
+    invoke-static {p0}, Lepp/ev/Mod;->field(Ljava/lang/String;)Ljava/lang/reflect/Field;
+
+    move-result-object p0
 
     invoke-virtual {p0, p2}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -18218,6 +18239,8 @@ N Lorg/egmp/carplay/ev/app/VehicleSource; org/egmp/carplay/ev/app/VehicleSource.
     goto :goto_236
 .end method
 
+D Lcom/tcc/iap2server/Iap2InitInformationMsg;
+D Lcom/tcc/iap2server/Iap2Service;
 R Landroid/content/BroadcastReceiver; <init>()V
 R Landroid/content/Context; getApplicationContext()Landroid/content/Context;
 R Landroid/content/Context; getSystemService(Ljava/lang/String;)Ljava/lang/Object;
@@ -18245,6 +18268,10 @@ R Lcom/tcc/iap2/IIap2Service; Iap2SvcStopMain(Lcom/tcc/iap2/IIap2Listener;)Z
 R Lcom/tcc/iap2/Iap2ListenerInfo; <init>()V
 R Lcom/tcc/iap2/Iap2ListenerInfo; onSetListenerName(Ljava/lang/String;)V
 R Lcom/tcc/iap2/Iap2ListenerInfo; onSetSupportType(I)V
+R Lcom/tcc/iap2server/Iap2InitInformationMsg; iAP2UsedVehicelInformation:I
+R Lcom/tcc/iap2server/Iap2InitInformationMsg; iAP2UsedVehicleStatus:I
+R Lcom/tcc/iap2server/Iap2Service; mHandleIap2:J
+R Lcom/tcc/iap2server/Iap2Service; mLock:Ljava/lang/Object;
 R Lepp/ev/Car$VehicleHev; read(ILjava/lang/Integer;)I
 R Lepp/ev/Car; <init>(ILjava/lang/String;ILjava/lang/String;)V
 R Lepp/ev/Car; SAVED:Ljava/io/File;
@@ -18329,6 +18356,7 @@ R Lepp/ev/Mod; classLoader:Ljava/lang/ClassLoader;
 R Lepp/ev/Mod; context:Landroid/content/Context;
 R Lepp/ev/Mod; enabled()Z
 R Lepp/ev/Mod; error(Ljava/lang/String;Ljava/lang/Throwable;)V
+R Lepp/ev/Mod; field(Ljava/lang/String;)Ljava/lang/reflect/Field;
 R Lepp/ev/Mod; get(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
 R Lepp/ev/Mod; log(Ljava/lang/String;)V
 R Lepp/ev/Mod; on(Ljava/lang/String;Z)Z

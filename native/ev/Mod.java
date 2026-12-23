@@ -43,10 +43,19 @@ public final class Mod {
 
     /** Iap2Service's static native_lock and native_handle */
     public static Object get(ClassLoader cl, String id, Object o) throws Exception {
-        Field f = Class.forName("com.tcc.iap2server.Iap2Service")
-                .getDeclaredField(id.equals("iap2.service.native_lock") ? "mLock" : "mHandleIap2");
+        return field(id.equals("iap2.service.native_lock") ? "Lcom/tcc/iap2server/Iap2Service;->mLock:Ljava/lang/Object;,"
+                : "Lcom/tcc/iap2server/Iap2Service;->mHandleIap2:J,").get(o);
+    }
+
+    /**
+     * A factory field from its smali reference: LivePatch's port gives a reference in a string this build's names, as it
+     * does in code (some builds shorten them). The comma ends the reference for the porter.
+     */
+    static Field field(String ref) throws Exception {
+        int i = ref.indexOf(";->");
+        Field f = Class.forName(ref.substring(1, i).replace('/', '.')).getDeclaredField(ref.substring(i + 3, ref.indexOf(':')));
         f.setAccessible(true);
-        return f.get(o);
+        return f;
     }
 
     /** Iap2Service.onBind, the only method the mod calls */

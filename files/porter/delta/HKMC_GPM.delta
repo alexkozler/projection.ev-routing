@@ -4922,7 +4922,7 @@ N Lepp/ev/Car; epp/ev/Car.smali 2009
     return-object v0
 .end method
 
-N Lepp/ev/Mod; epp/ev/Mod.smali 475
+N Lepp/ev/Mod; epp/ev/Mod.smali 518
 .class public final Lepp/ev/Mod;
 .super Ljava/lang/Object;
 .source "Mod.java"
@@ -5003,43 +5003,86 @@ N Lepp/ev/Mod; epp/ev/Mod.smali 475
     return-object p0
 .end method
 
-.method public static get(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
-    .registers 4
+.method static field(Ljava/lang/String;)Ljava/lang/reflect/Field;
+    .registers 6
     .annotation system Ldalvik/annotation/Throws;
         value = {
             Ljava/lang/Exception;
         }
     .end annotation
 
-    const-string p0, "com.tcc.iap2server.Iap2Service"
+    const-string v0, ";->"
 
-    invoke-static {p0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+    invoke-virtual {p0, v0}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    invoke-virtual {p0, v1, v0}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+
+    move-result-object v2
+
+    const/16 v3, 0x2f
+
+    const/16 v4, 0x2e
+
+    invoke-virtual {v2, v3, v4}, Ljava/lang/String;->replace(CC)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-static {v2}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+
+    move-result-object v2
+
+    add-int/lit8 v0, v0, 0x3
+
+    const/16 v3, 0x3a
+
+    invoke-virtual {p0, v3}, Ljava/lang/String;->indexOf(I)I
+
+    move-result v3
+
+    invoke-virtual {p0, v0, v3}, Ljava/lang/String;->substring(II)Ljava/lang/String;
 
     move-result-object p0
 
-    const-string v0, "iap2.service.native_lock"
-
-    invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result p1
-
-    if-eqz p1, :cond_11
-
-    const-string p1, "mLock"
-
-    goto :goto_13
-
-    :cond_11
-    const-string p1, "mHandleIap2"
-
-    :goto_13
-    invoke-virtual {p0, p1}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+    invoke-virtual {v2, p0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
 
     move-result-object p0
 
-    const/4 p1, 0x1
+    invoke-virtual {p0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    invoke-virtual {p0, p1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
+    return-object p0
+.end method
+
+.method public static get(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+    .registers 3
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Exception;
+        }
+    .end annotation
+
+    const-string p0, "iap2.service.native_lock"
+
+    invoke-virtual {p1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_b
+
+    const-string p0, "Lcom/tcc/iap2server/Iap2Service;->mLock:Ljava/lang/Object;,"
+
+    goto :goto_d
+
+    :cond_b
+    const-string p0, "Lcom/tcc/iap2server/Iap2Service;->mHandleIap2:J,"
+
+    :goto_d
+    invoke-static {p0}, Lepp/ev/Mod;->field(Ljava/lang/String;)Ljava/lang/reflect/Field;
+
+    move-result-object p0
 
     invoke-virtual {p0, p2}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -14614,6 +14657,8 @@ R Landroid/util/Log; e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;
 R Landroid/util/Log; getStackTraceString(Ljava/lang/Throwable;)Ljava/lang/String;
 R Landroid/util/Log; i(Ljava/lang/String;Ljava/lang/String;)I
 R Lcom/google/android/projection/protocol/SensorSource; reportDiagnosticsData([B)V
+R Lcom/tcc/iap2server/Iap2Service; mHandleIap2:J
+R Lcom/tcc/iap2server/Iap2Service; mLock:Ljava/lang/Object;
 R Lepp/ev/Aa$Sender; <init>(Lcom/google/android/projection/protocol/SensorSource;Z)V
 R Lepp/ev/Aa$Sender; end()V
 R Lepp/ev/Aa$Sender; ended:Z
@@ -14702,6 +14747,7 @@ R Lepp/ev/Mod; <init>(Landroid/content/Context;)V
 R Lepp/ev/Mod; classLoader:Ljava/lang/ClassLoader;
 R Lepp/ev/Mod; context:Landroid/content/Context;
 R Lepp/ev/Mod; error(Ljava/lang/String;Ljava/lang/Throwable;)V
+R Lepp/ev/Mod; field(Ljava/lang/String;)Ljava/lang/reflect/Field;
 R Lepp/ev/Mod; log(Ljava/lang/String;)V
 R Lepp/ev/Mod; on(Ljava/lang/String;Z)Z
 R Lepp/ev/Mod; precondition()Z
@@ -14853,10 +14899,12 @@ R Ljava/lang/String; hashCode()I
 R Ljava/lang/String; indexOf(I)I
 R Ljava/lang/String; indexOf(Ljava/lang/String;)I
 R Ljava/lang/String; length()I
+R Ljava/lang/String; replace(CC)Ljava/lang/String;
 R Ljava/lang/String; replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
 R Ljava/lang/String; split(Ljava/lang/String;)[Ljava/lang/String;
 R Ljava/lang/String; startsWith(Ljava/lang/String;)Z
 R Ljava/lang/String; substring(I)Ljava/lang/String;
+R Ljava/lang/String; substring(II)Ljava/lang/String;
 R Ljava/lang/String; toLowerCase()Ljava/lang/String;
 R Ljava/lang/String; toUpperCase()Ljava/lang/String;
 R Ljava/lang/String; toUpperCase(Ljava/util/Locale;)Ljava/lang/String;

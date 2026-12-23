@@ -3,7 +3,6 @@ package epp.ev;
 import android.content.Context;
 import android.os.Parcel;
 
-import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -368,12 +367,8 @@ public final class Ev {
 
     /** the vehicle information and vehicle status groups in the iAP2 identification */
     private static void enableGroups() throws Exception {
-        Class<?> c = Class.forName("com.tcc.iap2server.Iap2InitInformationMsg");
-        for (String n : new String[]{"iAP2UsedVehicelInformation", "iAP2UsedVehicleStatus"}) {
-            Field f = c.getDeclaredField(n);
-            f.setAccessible(true);
-            f.setInt(null, 1);
-        }
+        Mod.field("Lcom/tcc/iap2server/Iap2InitInformationMsg;->iAP2UsedVehicelInformation:I,").setInt(null, 1);
+        Mod.field("Lcom/tcc/iap2server/Iap2InitInformationMsg;->iAP2UsedVehicleStatus:I,").setInt(null, 1);
     }
 
     private static void fail(Mod m, Throwable t) {
