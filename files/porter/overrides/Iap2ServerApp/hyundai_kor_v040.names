@@ -1,4 +1,4 @@
-# HYUNDAI.KOR.0000.V039.001.260902 and V040.001.261103 (wp_daudioplus, same Iap2ServerApp): the names used in the methods
+# HYUNDAI.KOR.0000.V040.001.261103 (wp_daudioplus): the names used in the methods
 # this package changes are shortened there. Paired by those methods' log strings and call order.
 C	Lcom/tcc/iap2server/Iap2InitInformationMsg;	Lcom/tcc/iap2server/c;
 C	Lcom/tcc/iap2server/Iap2InitInformationMsg$BtComponet;	Lcom/tcc/iap2server/a;
