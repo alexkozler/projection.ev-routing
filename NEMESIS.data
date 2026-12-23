@@ -11,7 +11,7 @@ detailed-desc="EV Routing:
 - Charging stops on the route
 - Battery warmed for fast charging (Google Maps needs Turn-by-Turn)
 On once installed; EPP can turn it off. Reads the car's own data."
-changelog="Groundwork for Korean V040, no change on other builds"
+changelog="Installs on the Korean V040 firmware"
 os=any
 models=any
 depends=usb-handler@>=1.17.3,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
